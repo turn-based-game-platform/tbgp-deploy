@@ -11,7 +11,7 @@ a tag of this repository; a server deploys a new tag by itself.
 | Path | What it is |
 |---|---|
 | `compose.yaml` | The platform: the services and the infrastructure, each image pinned by digest, on one Docker network |
-| `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis |
+| `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage |
 | `secrets/` | Throwaway credentials for `localhost`, one file per secret ([what each is](secrets/README.md)) |
 
 ## Run it locally
@@ -43,8 +43,8 @@ shutdown and has 60 seconds for it.
 
 Nothing is sent outward but what the product needs. The platform's traffic runs on the `internal` network, which has
 no route out of the machine, so no piece can call the internet whatever its image would do by itself; only what
-publishes a port joins the `edge` network. MinIO's update check is switched off as well; Seq's update checks and usage
-reports are off by default.
+publishes a port joins the `edge` network. Garage calls nowhere by itself; Seq's update checks and usage reports are off
+by default.
 
 ## How a server differs
 
