@@ -2,8 +2,8 @@
 # network. It runs as it is on localhost (`docker compose up`) with the throwaway values of this repository; a server
 # adds its own overlay on top - its environment and secret files instead of these, its limits.
 # The infrastructure runs the versions the services' tests and the local development stack run, one image each.
-# Nothing is sent outward but what the product needs: the infrastructure sits on a network with no route out of the
-# machine, and what an image would do by itself (an update check) is switched off too.
+# Nothing is sent outward but what the product needs: the infrastructure and the services sit on a network with no
+# route out of the machine, whatever an image would do by itself (an update check).
 name: tbgp
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
@@ -35,7 +35,9 @@ networks:
     ipam:
       config:
         - subnet: 10.89.0.0/24
-  # What is reached from this machine (a published port) or must reach out.
+  # What publishes a port (Docker publishes none from an internal network) - and so has a route out. Only what does
+  # nothing but what this repository's own files say joins it: the edge (its configuration names only the platform's
+  # own containers) and the email provider's stub (it answers by its mappings, which call nowhere).
   edge:
 
 services:
@@ -43,6 +45,8 @@ services:
     image: postgres:18.3@sha256:7e32e9833a6fb1c92c32552794cb6ed569d51b445a54907d35fc112ef39684db
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+      # SCRAM passwords for every connection over the network, said, not left to the image's default.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
       # The cluster the services accept - UTF-8, PostgreSQL's built-in C.UTF-8 collation - and SCRAM passwords; a
       # service refuses a database created otherwise.
       POSTGRES_INITDB_ARGS: >-
@@ -90,9 +94,10 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.3-management@sha256:fd4626e7c8ff066fc2ad8a608fd0364419ca919de00ddaca4bf1159f8350c1c8
-    # The node's name comes from the host name, and its data folder from the node's name: a fixed host name keeps the
-    # data on the volume the node's own across containers.
-    hostname: rabbitmq
+    # The node's data folder is named by the node's name, which would come from the container's host name, new with each
+    # container: a fixed name keeps the data on the volume the node's own - the very name the local stack gives it.
+    environment:
+      RABBITMQ_NODENAME: rabbitmq@localhost
     secrets:
       - source: rabbitmq-credentials.conf
         target: /etc/rabbitmq/conf.d/20-credentials.conf
@@ -139,16 +144,14 @@ services:
       SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
     volumes:
       - seq-data:/data
-    ports:
-      # The log viewer (and its API) on this machine only.
-      - "127.0.0.1:5342:80"
-    # The services send their logs over the internal network; a published port needs the edge one. Its update checks
-    # and usage reports are off by default (settings of its own, which the platform host's E2E suite reads).
+    # The internal network alone: the services send it their logs there, and the edge publishes its viewer (and its
+    # API) - a published port of its own would need the edge network, which has a route out. Whatever its own settings
+    # say (its update checks and reports, off by default), it can call nowhere.
     mem_limit: 768m
-    networks: [internal, edge]
+    networks: [internal]
     restart: unless-stopped
 
-  # The edge: the one port of the platform, on this machine's loopback. It routes the player app, the identity
+  # The edge: the one way into the platform, on this machine's loopback. It routes the player app, the identity
   # provider and the admin app by host name - their names from the environment, filled into its configuration at start
   # - and only the paths a browser needs. Inside the network the identity provider's public name leads here too, so a
   # BFF or a service reaches it by the same address a browser does. Unprivileged: no capability, a read-only file system
@@ -172,6 +175,8 @@ services:
       - /tmp
     ports:
       - "127.0.0.1:80:80"
+      # The log viewer, for an operator on this machine.
+      - "127.0.0.1:5342:5342"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
       interval: 5s
