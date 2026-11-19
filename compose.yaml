@@ -7,9 +7,13 @@
 name: tbgp
 
 networks:
-  # The platform's own traffic. No route out of the machine: nothing on it can call the internet.
+  # The platform's own traffic. No route out of the machine: nothing on it can call the internet. A fixed range, so the
+  # edge has a fixed address the services trust for the client's address and scheme.
   internal:
     internal: true
+    ipam:
+      config:
+        - subnet: 10.89.0.0/24
   # What is reached from this machine (a published port) or must reach out.
   edge:
 
@@ -114,6 +118,45 @@ services:
     # The services send their logs over the internal network; a published port needs the edge one. Its update checks
     # and usage reports are off by default (settings of its own, checked when the release is verified).
     networks: [internal, edge]
+    restart: unless-stopped
+
+  # The edge: the one port of the platform, on this machine's loopback. It routes the player app, the identity
+  # provider and the admin app by host name - their names from the environment, filled into its configuration at start
+  # - and only the paths a browser needs. Inside the network the identity provider's public name leads here too, so a
+  # BFF or a service reaches it by the same address a browser does. Unprivileged: no capability, a read-only file system
+  # (it writes only to its tmpfs), no new privileges.
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
+    environment:
+      PLATFORM_HOST: localhost
+      AUTH_HOST: auth.localhost
+      ADMIN_HOST: admin.localhost
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx/templates:/etc/nginx/templates:ro
+      # The hosts filled from the templates at start: in memory, and writable by the unprivileged user (a tmpfs takes
+      # the mode of the image's folder, root's, unless it is given one).
+      - type: tmpfs
+        target: /etc/nginx/conf.d
+        tmpfs:
+          mode: 01777
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:80:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      internal:
+        ipv4_address: 10.89.0.10
+        aliases: [auth.localhost]
+      edge: {}
     restart: unless-stopped
 
 volumes:

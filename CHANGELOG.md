@@ -20,6 +20,15 @@ service versions that ship together, cut as a tag of this repository.
   - Garage, the S3-compatible object storage (MinIO is no longer maintained): one node set up at start, its key from its
     environment file, no capability, a read-only file system, no new privileges;
   - Seq, the log viewer, on this machine's loopback only.
+- **The edge, nginx 1.30, unprivileged** — the platform's one port, on this machine's loopback: the player app on
+  `localhost`, the identity provider on `auth.localhost`, the admin app on `admin.localhost`, each routed to its BFF or
+  service, and only the paths a browser needs; everything else is a 404, the processes' own `/health`, `/ready`,
+  `/version` and API documents among them. The host names come from the environment, so a server sets its own; inside
+  the network the identity host's name leads to the edge too. Every answer says `X-Robots-Tag: noindex, nofollow,
+  noarchive, nosnippet`. A body is at most 1 MB, a slow client is cut after 10 seconds, one address gets 30 requests a
+  second (with a burst of 200) and 10 hub connections. No log quotes a query — an emailed link carries a token: the
+  access log writes the path and the upstream, the error log only the critical. No capability, a read-only file
+  system, no new privileges.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
 - **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the
   machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). Garage calls nowhere by

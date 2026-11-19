@@ -1,0 +1,97 @@
+# The platform's three hosts. ${PLATFORM_HOST}, ${AUTH_HOST} and ${ADMIN_HOST} come from the environment when the
+# container starts: localhost names in this repository, a server's own in its overlay. Only the paths a browser (or,
+# through the identity host's alias, a service) needs are routed; any other path is a 404, the processes' own
+# /health, /ready, /version and API documents among them.
+
+# A request by another host name, or by address, finds nothing.
+server {
+    listen 8080 default_server;
+    return 404;
+}
+
+# The player app: the user BFF's API, avatars, sign-in and hub. The app's own files come with the frontend.
+server {
+    listen 8080;
+    server_name ${PLATFORM_HOST};
+    set $user_bff user-bff:8080;
+
+    location /api/ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$user_bff;
+    }
+
+    location /avatars/ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$user_bff;
+    }
+
+    location ~ ^/(login|signin-oidc|logout)$ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$user_bff;
+    }
+
+    location /hubs/ {
+        limit_req zone=requests burst=200 nodelay;
+        limit_conn hub 10;
+        proxy_pass http://$user_bff;
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+# The identity provider: the account pages and the sign-in steps a browser opens, the token and revocation endpoints
+# and the discovery document and key set the BFFs and the services read. Its player and admin routes are reached
+# through the BFFs only.
+server {
+    listen 8080;
+    server_name ${AUTH_HOST};
+    set $identity identity:8080;
+
+    location ~ ^/(register|register/sent|resend-confirmation|confirm-email|login|logout)$ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$identity;
+    }
+
+    location ~ ^/connect/(authorize|token|revoke)$ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$identity;
+    }
+
+    location ~ ^/\.well-known/(openid-configuration|jwks)$ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$identity;
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+# The admin app: the admin BFF's API, sign-in and hub. The app's own files come with the frontend.
+server {
+    listen 8080;
+    server_name ${ADMIN_HOST};
+    set $admin_bff admin-bff:8080;
+
+    location /api/ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$admin_bff;
+    }
+
+    location ~ ^/(login|signin-oidc|logout)$ {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$admin_bff;
+    }
+
+    location /hubs/ {
+        limit_req zone=requests burst=200 nodelay;
+        limit_conn hub 10;
+        proxy_pass http://$admin_bff;
+    }
+
+    location / {
+        return 404;
+    }
+}

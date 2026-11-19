@@ -18,6 +18,8 @@ compose.yaml                         # the platform
 config/postgres/initdb/              # one database + one user per service (runs on an empty volume)
 config/redis/redis.conf              # behaviour; the password is included from a secret file
 config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
+config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeouts, headers, Docker's DNS
+config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 ```
 
@@ -34,7 +36,14 @@ secrets/                             # throwaway local credentials, one file per
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic; `edge`
   only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are switched
   off as well, each found in that image's documentation.
-- **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs.
+- **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge (nginx,
+  port 80) and the log viewer (Seq, 5342).
+- **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a
+  server's own in its overlay) and only the paths a browser needs; any other path is a 404 — a new published path is
+  added to `platform.conf.template` by name, never by opening a prefix. Upstreams are named through variables, so
+  Docker's DNS is asked at request time. Inside `internal` it holds the fixed address `10.89.0.10` (the services trust
+  it for the client's address and scheme) and the identity host's name as an alias. Its logs never quote a query: the
+  access log writes the path alone, the error log only the critical.
 - **Shutdown:** PostgreSQL by `SIGINT` (a fast shutdown) with 60 s; a container that must finish its work gets its own
   `stop_grace_period`.
 - **Line endings:** LF everywhere (`.gitattributes`) — Docker mounts the working tree's files as they are.

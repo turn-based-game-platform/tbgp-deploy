@@ -3,15 +3,15 @@
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
 a tag of this repository; a server deploys a new tag by itself.
 
-> Being built. In place: the infrastructure. Next: the services and both BFFs, the edge proxy, the versions, the
-> release pipeline.
+> Being built. In place: the infrastructure and the edge. Next: the services and both BFFs, the versions, the release
+> pipeline.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
 | `compose.yaml` | The platform: the services and the infrastructure, each image pinned by digest, on one Docker network |
-| `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage |
+| `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage, the edge (nginx) |
 | `secrets/` | Throwaway credentials for `localhost`, one file per secret ([what each is](secrets/README.md)) |
 
 ## Run it locally
@@ -22,7 +22,9 @@ Docker with Compose v2. Nothing else: no SDK, no token.
 docker compose up -d --wait
 ```
 
-The log viewer (Seq) is at `http://localhost:5342`. Nothing else is published, and only on this machine's loopback.
+The platform answers at `http://localhost` (the player app), `http://auth.localhost` (sign-in and registration) and
+`http://admin.localhost` (the admin app) — a browser finds every `*.localhost` name on this machine by itself. The log
+viewer (Seq) is at `http://localhost:5342`. Nothing else is published, and only on this machine's loopback.
 
 `docker compose down` stops and removes the containers and keeps the data; `docker compose down --volumes` removes the
 data too.
@@ -46,8 +48,24 @@ no route out of the machine, so no piece can call the internet whatever its imag
 publishes a port joins the `edge` network. Garage calls nowhere by itself; Seq's update checks and usage reports are off
 by default.
 
+## The edge
+
+nginx is the platform's one port. It routes by host name — the player app to the user BFF, the identity provider's
+host to the Identity Service, the admin app to the admin BFF — and only the paths a browser needs: the API, the
+avatars, the sign-in and the notification hub on the two apps; the account pages, the sign-in steps, the token and
+revocation endpoints and the discovery document on the identity host. Everything else is a 404, the processes' own
+`/health`, `/ready`, `/version` and API documents among them. Inside the network the identity host's name leads to the
+edge as well, so a BFF or a service reaches the identity provider by the address a browser uses.
+
+On every answer it says `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` — nothing is indexed until the
+platform opens. A body is at most 1 MB, a slow client is cut after 10 seconds, and one address gets 30 requests a second
+(with room for a burst) and 10 connections to the hub — a person never meets these limits, which sit in front of the
+services' own, per account. Its log names the path without its query: an emailed link carries a token. It runs
+unprivileged, with no capability and a read-only file system; the host names come from its environment and are filled
+into its configuration at start.
+
 ## How a server differs
 
 A server runs this same `compose.yaml` with an overlay of its own on top: the credential and environment files its
-operator placed on it instead of the ones in `secrets/`, a sign-in for the log viewer, the memory limits. None of its
-values is in this repository.
+operator placed on it instead of the ones in `secrets/`, its own host names for the edge, a sign-in for the log viewer,
+the memory limits. None of its values is in this repository.
