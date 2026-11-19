@@ -16,11 +16,15 @@ service versions that ship together, cut as a tag of this repository.
     with 60 seconds for it;
   - Redis 8.6 with a password and an append-only file synced every second, so the BFFs' sessions and key rings survive
     a restart or a crash, losing at most the last second;
-  - RabbitMQ 4.3 with its own user and a fixed host name, so its data stays its own across containers;
+  - RabbitMQ 4.3 with its own user and a fixed node name — the local stack's — so its data stays its own across
+    containers;
   - Garage, the S3-compatible object storage (MinIO is no longer maintained): one node set up at start, its key from its
     environment file, no capability, a read-only file system, no new privileges;
-  - Seq, the log viewer, on this machine's loopback only.
-- **The edge, nginx 1.30, unprivileged** — the platform's one port, on this machine's loopback: the player app on
+  - Seq, the log viewer, on the internal network alone; the edge publishes it on this machine's loopback only.
+
+  Each runs with the very environment the development stack gives it, the credentials aside (files here, throwaway
+  variables there), which the platform host's tests check.
+- **The edge, nginx 1.30, unprivileged** — the one way into the platform, on this machine's loopback: the player app on
   `localhost`, the identity provider on `auth.localhost`, the admin app on `admin.localhost`, each routed to its BFF or
   service, and only the paths a browser needs; everything else is a 404, the processes' own `/health`, `/ready`,
   `/version` and API documents among them. The host names come from the environment, so a server sets its own; inside
@@ -28,7 +32,7 @@ service versions that ship together, cut as a tag of this repository.
   noarchive, nosnippet`. A body is at most 1 MB, a slow client is cut after 10 seconds, one address gets 30 requests a
   second (with a burst of 200) and 10 hub connections. No log quotes a query — an emailed link carries a token: the
   access log writes the path and the upstream, the error log only the critical. No capability, a read-only file
-  system, no new privileges.
+  system, no new privileges. On a port of its own (5342) it publishes the log viewer, for an operator on the machine.
 - **The four services and both BFFs, in Production** — never Development — each with its environment file
   (`environment/`, mounted as `/run/secrets/environment.json`: addresses, connection strings, the throwaway secrets
   and keys of `localhost`), an unprivileged image with no capability and a read-only file system, the internal network
@@ -45,6 +49,8 @@ service versions that ship together, cut as a tag of this repository.
   processes size themselves for two processors; RabbitMQ, which does not see a container's limit, is told it, so its
   own flow control starts before the limit would stop it.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
-- **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the
-  machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). Garage calls nowhere by
-  itself; Seq's update checks and usage reports are off by default, and the platform host's E2E suite reads them.
+- **Nothing is sent outward but what the product needs:** the infrastructure and the services sit on a network with no
+  route out of the machine (`internal`). Only what publishes a port joins the `edge` network, and only what does nothing
+  but what this repository's files say: the edge itself and the email provider's stub, whose mappings call nowhere.
+  Seq, whose own settings could call out (its update checks and reports — off by default, which the platform host's E2E
+  suite reads), stays on the internal network alone, and the edge publishes its viewer.
