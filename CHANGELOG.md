@@ -22,6 +22,5 @@ service versions that ship together, cut as a tag of this repository.
   - Seq, the log viewer, on this machine's loopback only.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
 - **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the
-  machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). MinIO's update check at
-  every start is switched off, its health reports to the vendor stated off; Seq's update checks and usage reports are
-  off by default.
+  machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). Garage calls nowhere by
+  itself; Seq's update checks and usage reports are off by default.
