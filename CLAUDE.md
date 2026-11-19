@@ -46,12 +46,16 @@ secrets/                             # throwaway local credentials, one file per
 - **Data:** a named volume per piece, mounted at the folder its image declares its volume (mounted elsewhere, every
   start leaves an anonymous volume behind). An image that runs as root and has nothing to drop to (Garage) runs with no
   capability, a read-only file system and no new privileges.
-- **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic; `edge`
-  only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are off as
-  well, each found in that image's documentation: none of the images makes one by default, and the platform host's E2E
-  suite reads Seq's settings for them.
-- **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge (nginx,
-  port 80), the log viewer (Seq, 5342) and the email provider's stub (5400 — the E2E suite reads its journal).
+- **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic. Docker
+  publishes no port from an internal network, so what publishes one joins `edge`, which has a route out — and only
+  what does nothing but what this repository's files say may: nginx (its configuration names only the platform's own
+  containers) and the email provider's stub (it answers by its mappings, which the Identity Service's tests keep free
+  of a proxy or a webhook). Anything whose own settings could call out (Seq: its update checks and reports, kept in its
+  data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; the platform host's E2E suite
+  reads Seq's settings besides, for the local stack, where no network holds it in.
+- **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge publishes
+  the platform (port 80) and the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits), the email
+  provider's stub its journal (5400 — the E2E suite reads it).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a
   server's own in its overlay) and only the paths a browser needs; any other path is a 404 — a new published path is
   added to `platform.conf.template` by name, never by opening a prefix. Upstreams are named through variables, so
@@ -74,9 +78,10 @@ Then the E2E suite of the platform host through the edge (its `E2E_*` addresses:
 the services in Production publish no API document.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
-running: the infrastructure's images at the AppHost's tags, and each environment file with the very keys the AppHost
-gives its process — only the edge's trust (`ForwardedHeaders`) is the release's alone. A key added to or removed from
-an environment file is added to or removed from the AppHost too.
+running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials
+aside — files here, throwaway variables there), and each environment file with the very keys the AppHost gives its
+process — only the edge's trust (`ForwardedHeaders`) is the release's alone — and none outside a section. A key or a
+variable added here or removed is added or removed in the AppHost too.
 
 ## Commits
 - Works directly on `main`. `type(scope): description`, single line, no body, no co-author. Scope = the area: `compose`,
