@@ -37,7 +37,8 @@ service versions that ship together, cut as a tag of this repository.
   The edge listens on port 80 inside the network as outside it. The email provider's stub is an image of the Identity
   Service's mappings, its journal on this machine's port 5400. Until the services' first release their images carry no
   tag, and `compose.local.yaml` builds them from their repositories beside this one; the E2E suite of the platform host
-  runs green through the edge.
+  runs green through the edge. An environment file holds the very keys the development stack gives its process — the
+  edge's trust (`ForwardedHeaders`) the one addition — which the platform host's tests check both ways.
 - **A memory limit on every container**, measured on the E2E suite through the edge — the services 256 MB, the
   Identity Service 384 (it re-encodes avatars), PostgreSQL 512, RabbitMQ 512, Redis 128, Garage 128, Seq 768, nginx 64
   (about 3.7 GB in all, for a 4 GB server; the peak of the run was about 1.4 GB), with no restart under them. The .NET
@@ -46,4 +47,4 @@ service versions that ship together, cut as a tag of this repository.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
 - **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the
   machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). Garage calls nowhere by
-  itself; Seq's update checks and usage reports are off by default.
+  itself; Seq's update checks and usage reports are off by default, and the platform host's E2E suite reads them.
