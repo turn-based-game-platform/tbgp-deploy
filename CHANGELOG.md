@@ -17,7 +17,8 @@ service versions that ship together, cut as a tag of this repository.
   - Redis 8.6 with a password and an append-only file synced every second, so the BFFs' sessions and key rings survive
     a restart or a crash, losing at most the last second;
   - RabbitMQ 4.3 with its own user and a fixed host name, so its data stays its own across containers;
-  - MinIO with its root credentials from files and no web console, running as its own user;
+  - Garage, the S3-compatible object storage (MinIO is no longer maintained): one node set up at start, its key from its
+    environment file, no capability, a read-only file system, no new privileges;
   - Seq, the log viewer, on this machine's loopback only.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
 - **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the

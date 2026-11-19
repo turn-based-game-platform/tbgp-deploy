@@ -34,7 +34,7 @@ data too.
 | PostgreSQL | `postgres:18.3` | The cluster as the services require it (UTF-8, the built-in `C.UTF-8` collation); one database and one user per service, the user owning only its database |
 | Redis | `redis:8.6` | Password from a secret file; kept on disk in an append-only file synced every second |
 | RabbitMQ | `rabbitmq:4.3-management` | Its own user from a secret file; a fixed host name, so its data stays its own across containers |
-| MinIO | `alpine/minio` | Root credentials from secret files; no web console |
+| Object storage | `dxflrs/garage` | Garage, S3-compatible, one node set up at start; its key from its environment file; no capability, a read-only file system |
 | Seq | `datalust/seq` | The logs of every service; on `localhost` without a sign-in |
 
 Every image is pinned by tag and digest, the tag being the version the services' tests and the development stack run.

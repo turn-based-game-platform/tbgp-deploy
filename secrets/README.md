@@ -11,4 +11,4 @@ placed there instead.
 | `identity-db-password`, `chat-db-password`, `game-db-password`, `notification-db-password` | Each service's own database user; the same value is in that service's connection string |
 | `redis-auth.conf` | Redis' password (`requirepass`), included by its configuration |
 | `rabbitmq-credentials.conf` | RabbitMQ's user (`default_user`, `default_pass`), read from its `conf.d` |
-| `minio-root-user`, `minio-root-password` | MinIO's root credentials |
+| `garage.env` | The object storage's RPC secret and its S3 key (`GARAGE_*`): Garage reads its key from its environment only |
