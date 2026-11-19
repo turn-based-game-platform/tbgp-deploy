@@ -143,7 +143,7 @@ services:
       # The log viewer (and its API) on this machine only.
       - "127.0.0.1:5342:80"
     # The services send their logs over the internal network; a published port needs the edge one. Its update checks
-    # and usage reports are off by default (settings of its own, checked when the release is verified).
+    # and usage reports are off by default (settings of its own, which the platform host's E2E suite reads).
     mem_limit: 768m
     networks: [internal, edge]
     restart: unless-stopped
