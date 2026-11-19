@@ -30,6 +30,10 @@ secrets/                             # throwaway local credentials, one file per
   development stack run, and moves with them. Never `latest`. The services' and the email stub's images are GHCR's,
   tagged `unreleased` until their first release fills in the version and the digest; until then `compose.local.yaml`
   builds them (`tbgp-local/<name>:dev`) from the sibling repositories, the package token a BuildKit secret.
+- **Memory:** every container has a `mem_limit`, measured on the E2E suite (the peak under it, never a restart); a
+  server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
+  and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
+  `config/rabbitmq/10-memory.conf` tells it the same value — change both together.
 - **The .NET processes** share the `x-dotnet` anchor: `Production`, their environment file as the secret
   `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file system with `/tmp` in memory,
   `internal` only, 30 seconds at a stop. An environment file holds what a deployment's environment holds — addresses,
@@ -45,9 +49,6 @@ secrets/                             # throwaway local credentials, one file per
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic; `edge`
   only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are switched
   off as well, each found in that image's documentation.
-- **Memory:** every container has a `mem_limit`, set by measurement (README, "Memory"), and every .NET process
-  `DOTNET_PROCESSOR_COUNT=2`; a change of a service that may move its memory is measured again — the peaks of
-  `docker stats` under E2E runs, no restart, nothing killed for memory.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge (nginx,
   port 80), the log viewer (Seq, 5342) and the email provider's stub (5400 — the E2E suite reads its journal).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a

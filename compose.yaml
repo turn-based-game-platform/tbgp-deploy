@@ -8,8 +8,11 @@ name: tbgp
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
-# memory), the internal network only, and 30 seconds to finish its work at a stop. Two processors at most, as the
-# server has, and 256 MB unless a process needs more: the runtime sizes its heap and threads by what it is given.
+# memory), the internal network only, and 30 seconds to finish its work at a stop. The runtime sizes its thread pool
+# and garbage collector for two processors - the server's - whatever the machine it runs on; its heap stays under the
+# container's memory limit by itself.
+# Every container has a memory limit, measured on the E2E suite: a server's overlay changes one only when its server
+# differs.
 x-dotnet: &dotnet
   environment:
     ASPNETCORE_ENVIRONMENT: Production
@@ -38,7 +41,6 @@ networks:
 services:
   postgres:
     image: postgres:18.3@sha256:7e32e9833a6fb1c92c32552794cb6ed569d51b445a54907d35fc112ef39684db
-    mem_limit: 512m
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
       # The cluster the services accept - UTF-8, PostgreSQL's built-in C.UTF-8 collation - and SCRAM passwords; a
@@ -62,6 +64,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    mem_limit: 512m
     networks: [internal]
     # A fast shutdown: open transactions roll back, the server writes a checkpoint and stops cleanly.
     stop_signal: SIGINT
@@ -70,7 +73,6 @@ services:
 
   redis:
     image: redis:8.6@sha256:8b30009c0de4fdb3fb67deb8afab050fe454e9b233c6a2c142ec34fcc51fa7f5
-    mem_limit: 96m
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     secrets:
       - redis-auth.conf
@@ -82,13 +84,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    mem_limit: 128m
     networks: [internal]
     restart: unless-stopped
 
   rabbitmq:
     image: rabbitmq:4.3-management@sha256:fd4626e7c8ff066fc2ad8a608fd0364419ca919de00ddaca4bf1159f8350c1c8
-    # Measured at 244 MB under three E2E runs; its memory alarm, which holds back publishers, sits at 60% of the limit.
-    mem_limit: 384m
     # The node's name comes from the host name, and its data folder from the node's name: a fixed host name keeps the
     # data on the volume the node's own across containers.
     hostname: rabbitmq
@@ -97,11 +98,14 @@ services:
         target: /etc/rabbitmq/conf.d/20-credentials.conf
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./config/rabbitmq/10-memory.conf:/etc/rabbitmq/conf.d/10-memory.conf:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 10s
       retries: 12
+    # RabbitMQ does not see this limit by itself: config/rabbitmq/10-memory.conf tells it the same value.
+    mem_limit: 512m
     networks: [internal]
     restart: unless-stopped
 
@@ -110,7 +114,6 @@ services:
   # nowhere else. Its image has no shell and runs as root: no capability, a read-only file system, no new privileges.
   storage:
     image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
-    mem_limit: 96m
     command: ["/garage", "server", "--single-node", "--default-access-key"]
     env_file: ./secrets/garage.env
     volumes:
@@ -124,12 +127,12 @@ services:
     cap_drop: [ALL]
     read_only: true
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
     networks: [internal]
     restart: unless-stopped
 
   seq:
     image: datalust/seq:2026.1.17526@sha256:76f6ecdf9f742442f5b7e31eb9b94084b952af0575049d5c1e9d9101a6c8100f
-    mem_limit: 768m
     environment:
       ACCEPT_EULA: "Y"
       # On localhost the log viewer asks for no sign-in; a server's overlay sets the administrator's password instead.
@@ -141,6 +144,7 @@ services:
       - "127.0.0.1:5342:80"
     # The services send their logs over the internal network; a published port needs the edge one. Its update checks
     # and usage reports are off by default (settings of its own, checked when the release is verified).
+    mem_limit: 768m
     networks: [internal, edge]
     restart: unless-stopped
 
@@ -151,7 +155,6 @@ services:
   # (it writes only to its tmpfs), no new privileges.
   nginx:
     image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
-    mem_limit: 64m
     environment:
       PLATFORM_HOST: localhost
       AUTH_HOST: auth.localhost
@@ -182,6 +185,7 @@ services:
         ipv4_address: 10.89.0.10
         aliases: [auth.localhost]
       edge: {}
+    mem_limit: 64m
     restart: unless-stopped
 
   # The email provider's stub: WireMock.Net with the mappings the Identity Service's own tests answer by, as an image of
@@ -190,7 +194,6 @@ services:
   # `resend.localhost`: the Identity Service sends the provider's key over plain http only to a local name.
   resend-stub:
     image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:unreleased
-    mem_limit: 128m
     ports:
       - "127.0.0.1:5400:80"
     healthcheck:
@@ -207,6 +210,7 @@ services:
       internal:
         aliases: [resend.localhost]
       edge: {}
+    mem_limit: 128m
     restart: unless-stopped
 
   # The services and both BFFs. Their images carry no tag yet: they are released after this compose and its E2E run
@@ -215,7 +219,7 @@ services:
   identity:
     <<: *dotnet
     image: ghcr.io/turn-based-game-platform/tbgp-identity-service:unreleased
-    # More than the others: it decodes an uploaded picture and encodes it anew.
+    # More than the others: it decodes and encodes avatars.
     mem_limit: 384m
     secrets:
       - source: identity-environment
