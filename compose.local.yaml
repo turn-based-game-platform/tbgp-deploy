@@ -1,0 +1,49 @@
+# Runs the platform on images built from the services' repositories, checked out beside this one - before they are
+# released, or to check a change of a service in the platform's compose before it is merged:
+#   NUGET_TOKEN=<a token with read:packages> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
+# The token reaches only the restore step of each build, as a BuildKit secret: never a layer, never the image history.
+services:
+  resend-stub:
+    image: tbgp-local/resend-stub:dev
+    build:
+      context: ../tbgp-identity-service/stubs/resend
+
+  identity:
+    image: tbgp-local/identity-service:dev
+    build:
+      context: ../tbgp-identity-service
+      secrets: [nuget_token]
+
+  chat:
+    image: tbgp-local/chat-service:dev
+    build:
+      context: ../tbgp-chat-service
+      secrets: [nuget_token]
+
+  game:
+    image: tbgp-local/game-service:dev
+    build:
+      context: ../tbgp-game-service
+      secrets: [nuget_token]
+
+  notification:
+    image: tbgp-local/notification-service:dev
+    build:
+      context: ../tbgp-notification-service
+      secrets: [nuget_token]
+
+  user-bff:
+    image: tbgp-local/user-bff:dev
+    build:
+      context: ../tbgp-user-bff
+      secrets: [nuget_token]
+
+  admin-bff:
+    image: tbgp-local/admin-bff:dev
+    build:
+      context: ../tbgp-admin-bff
+      secrets: [nuget_token]
+
+secrets:
+  nuget_token:
+    environment: NUGET_TOKEN

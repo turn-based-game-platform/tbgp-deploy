@@ -1,0 +1,30 @@
+// The user BFF's environment on localhost: throwaway values, open nothing outside these containers. A server's overlay
+// mounts its own file instead.
+{
+  "ConnectionStrings": {
+    "redis": "redis:6379,password=local-redis"
+  },
+  "Bff": {
+    // The services behind the proxy, inside the network.
+    "IdentityUrl": "http://identity:8080",
+    "ChatUrl": "http://chat:8080",
+    "GameUrl": "http://game:8080",
+    "NotificationUrl": "http://notification:8080",
+    // The public addresses: the identity provider's (it leads to the edge inside the network too) and this BFF's own.
+    "Authority": "http://auth.localhost",
+    "RedirectUri": "http://localhost/signin-oidc",
+    "ClientSecret": "local-bff-client-secret"
+  },
+  // The edge, the one proxy whose X-Forwarded-For and X-Forwarded-Proto are believed.
+  "ForwardedHeaders": {
+    "KnownProxies": [ "10.89.0.10" ]
+  },
+  "Serilog": {
+    "WriteTo": {
+      "Seq": {
+        "Name": "Seq",
+        "Args": { "serverUrl": "http://seq" }
+      }
+    }
+  }
+}

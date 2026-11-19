@@ -3,28 +3,50 @@
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
 a tag of this repository; a server deploys a new tag by itself.
 
-> Being built. In place: the infrastructure and the edge. Next: the services and both BFFs, the versions, the release
-> pipeline.
+> Being built. In place: the infrastructure, the edge, the services and both BFFs. Next: the versions, the release
+> pipeline — until the services' first release their images carry no tag here, and the platform runs on images built
+> from their repositories (below).
 
 ## What is here
 
 | Path | What it is |
 |---|---|
 | `compose.yaml` | The platform: the services and the infrastructure, each image pinned by digest, on one Docker network |
+| `compose.local.yaml` | An overlay that builds the services' images from their repositories checked out beside this one |
 | `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage, the edge (nginx) |
-| `secrets/` | Throwaway credentials for `localhost`, one file per secret ([what each is](secrets/README.md)) |
+| `environment/` | Each process's environment file for `localhost`: addresses, connection strings, throwaway secrets and keys |
+| `secrets/` | Throwaway credentials of the infrastructure, one file per secret ([what each is](secrets/README.md)) |
 
 ## Run it locally
 
-Docker with Compose v2. Nothing else: no SDK, no token.
+Docker with Compose v2. Nothing else: no SDK.
 
 ```
 docker compose up -d --wait
 ```
 
+Until the services are released, their images are built from their repositories, checked out beside this one, with a
+token that may read the platform's packages (`read:packages`), which reaches only the restore step of each build:
+
+```
+NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
+```
+
 The platform answers at `http://localhost` (the player app), `http://auth.localhost` (sign-in and registration) and
 `http://admin.localhost` (the admin app) — a browser finds every `*.localhost` name on this machine by itself. The log
-viewer (Seq) is at `http://localhost:5342`. Nothing else is published, and only on this machine's loopback.
+viewer (Seq) is at `http://localhost:5342`, the email provider's stub — nothing is ever sent — at
+`http://localhost:5400` (every email in its journal, `/__admin/requests`). Nothing else is published, and only on this
+machine's loopback. The local owner is `owner@test.com` / `Password123`; a new player confirms the address by the link
+in the stub's journal.
+
+## The services
+
+The four services and both BFFs run as in production — `Production`, never `Development` — each with its environment
+file (`environment/`, mounted as `/run/secrets/environment.json`), from an unprivileged image with no capability and a
+read-only file system, on the internal network only, with 30 seconds to finish its work at a stop. They reach the
+identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
+a browser and a service; they trust the edge alone for a client's address and scheme. The email provider's stub runs
+the Identity Service's own mappings as an image of that service.
 
 `docker compose down` stops and removes the containers and keeps the data; `docker compose down --volumes` removes the
 data too.
@@ -67,5 +89,6 @@ into its configuration at start.
 ## How a server differs
 
 A server runs this same `compose.yaml` with an overlay of its own on top: the credential and environment files its
-operator placed on it instead of the ones in `secrets/`, its own host names for the edge, a sign-in for the log viewer,
-the memory limits. None of its values is in this repository.
+operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge, the real
+email provider instead of the stub, a sign-in for the log viewer, the memory limits. None of its values is in this
+repository.

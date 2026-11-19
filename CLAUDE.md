@@ -15,17 +15,26 @@ their own repositories' pipelines.
 ## Structure
 ```
 compose.yaml                         # the platform
+compose.local.yaml                   # builds the services' images from their repositories beside this one
 config/postgres/initdb/              # one database + one user per service (runs on an empty volume)
 config/redis/redis.conf              # behaviour; the password is included from a secret file
 config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
 config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeouts, headers, Docker's DNS
 config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
+environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 ```
 
 ## Conventions
 - **Images:** each pinned as `tag@sha256:digest`; the infrastructure's tag is the version the services' tests and the
-  development stack run, and moves with them. Never `latest`.
+  development stack run, and moves with them. Never `latest`. The services' and the email stub's images are GHCR's,
+  tagged `unreleased` until their first release fills in the version and the digest; until then `compose.local.yaml`
+  builds them (`tbgp-local/<name>:dev`) from the sibling repositories, the package token a BuildKit secret.
+- **The .NET processes** share the `x-dotnet` anchor: `Production`, their environment file as the secret
+  `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file system with `/tmp` in memory,
+  `internal` only, 30 seconds at a stop. An environment file holds what a deployment's environment holds — addresses,
+  connection strings, secrets, keys — and nothing of the behaviour, with one named exception: the Identity Service's
+  attempt limits per address are lifted, since every local player comes from one address.
 - **Credentials and secrets:** files, mounted as Compose secrets (`/run/secrets/…` or the path an image reads) — never
   an environment value on a command line or in the compose file. The one exception is Garage, which reads its key
   from its environment only: an environment file (`secrets/garage.env`, `env_file`). The local ones in `secrets/` are
@@ -37,7 +46,7 @@ secrets/                             # throwaway local credentials, one file per
   only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are switched
   off as well, each found in that image's documentation.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge (nginx,
-  port 80) and the log viewer (Seq, 5342).
+  port 80), the log viewer (Seq, 5342) and the email provider's stub (5400 — the E2E suite reads its journal).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a
   server's own in its overlay) and only the paths a browser needs; any other path is a 404 — a new published path is
   added to `platform.conf.template` by name, never by opening a prefix. Upstreams are named through variables, so
@@ -52,9 +61,12 @@ secrets/                             # throwaway local credentials, one file per
 ## Checking a change
 ```
 docker compose config --quiet
-docker compose up -d --wait
+NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
 docker compose down --volumes
 ```
+Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
+`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`), the scenario matrix left out —
+the services in Production publish no API document.
 
 ## Commits
 - Works directly on `main`. `type(scope): description`, single line, no body, no co-author. Scope = the area: `compose`,

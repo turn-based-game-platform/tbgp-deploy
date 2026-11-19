@@ -1,0 +1,23 @@
+// The Chat Service's environment on localhost: throwaway values, open nothing outside these containers. A server's
+// overlay mounts its own file instead.
+{
+  "ConnectionStrings": {
+    "Default": "Host=postgres;Port=5432;Database=chat_service;Username=chat_service;Password=local-chat-db",
+    "redis": "redis:6379,password=local-redis"
+  },
+  "RabbitMQ": {
+    "Host": "amqp://tbgp:local-rabbitmq@rabbitmq:5672"
+  },
+  // The identity provider by its public name, which leads to the edge inside the network too.
+  "Auth": {
+    "Authority": "http://auth.localhost"
+  },
+  "Serilog": {
+    "WriteTo": {
+      "Seq": {
+        "Name": "Seq",
+        "Args": { "serverUrl": "http://seq" }
+      }
+    }
+  }
+}

@@ -6,6 +6,21 @@
 # machine, and what an image would do by itself (an update check) is switched off too.
 name: tbgp
 
+# What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
+# pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
+# memory), the internal network only, and 30 seconds to finish its work at a stop.
+x-dotnet: &dotnet
+  environment:
+    ASPNETCORE_ENVIRONMENT: Production
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  networks: [internal]
+  stop_grace_period: 30s
+  restart: unless-stopped
+
 networks:
   # The platform's own traffic. No route out of the machine: nothing on it can call the internet. A fixed range, so the
   # edge has a fixed address the services trust for the client's address and scheme.
@@ -143,7 +158,7 @@ services:
     tmpfs:
       - /tmp
     ports:
-      - "127.0.0.1:80:8080"
+      - "127.0.0.1:80:80"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
       interval: 5s
@@ -158,6 +173,104 @@ services:
         aliases: [auth.localhost]
       edge: {}
     restart: unless-stopped
+
+  # The email provider's stub: WireMock.Net with the mappings the Identity Service's own tests answer by, as an image of
+  # that service's pipeline. Nothing is ever sent; its journal (/__admin/requests) is published on this machine for the
+  # E2E suite, which reads the confirmation links there. A server's overlay does not start it. Inside the network it is
+  # `resend.localhost`: the Identity Service sends the provider's key over plain http only to a local name.
+  resend-stub:
+    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:unreleased
+    ports:
+      - "127.0.0.1:5400:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/__admin/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      internal:
+        aliases: [resend.localhost]
+      edge: {}
+    restart: unless-stopped
+
+  # The services and both BFFs. Their images carry no tag yet: they are released after this compose and its E2E run
+  # green, and the release fills each one in, pinned by digest; until then compose.local.yaml builds them from the
+  # sibling repositories.
+  identity:
+    <<: *dotnet
+    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:unreleased
+    secrets:
+      - source: identity-environment
+        target: environment.json
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      storage: {condition: service_healthy}
+      resend-stub: {condition: service_healthy}
+      seq: {condition: service_started}
+
+  chat:
+    <<: *dotnet
+    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:unreleased
+    secrets:
+      - source: chat-environment
+        target: environment.json
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      seq: {condition: service_started}
+
+  game:
+    <<: *dotnet
+    image: ghcr.io/turn-based-game-platform/tbgp-game-service:unreleased
+    secrets:
+      - source: game-environment
+        target: environment.json
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      seq: {condition: service_started}
+
+  notification:
+    <<: *dotnet
+    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:unreleased
+    secrets:
+      - source: notification-environment
+        target: environment.json
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      seq: {condition: service_started}
+
+  user-bff:
+    <<: *dotnet
+    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:unreleased
+    secrets:
+      - source: user-bff-environment
+        target: environment.json
+    depends_on:
+      redis: {condition: service_healthy}
+      identity: {condition: service_started}
+      seq: {condition: service_started}
+
+  admin-bff:
+    <<: *dotnet
+    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:unreleased
+    secrets:
+      - source: admin-bff-environment
+        target: environment.json
+    depends_on:
+      redis: {condition: service_healthy}
+      identity: {condition: service_started}
+      seq: {condition: service_started}
 
 volumes:
   postgres-data:
@@ -181,3 +294,17 @@ secrets:
     file: ./secrets/redis-auth.conf
   rabbitmq-credentials.conf:
     file: ./secrets/rabbitmq-credentials.conf
+  # Each process's environment file - its addresses, connection strings, secrets and keys - read over its
+  # appsettings.json from /run/secrets/environment.json.
+  identity-environment:
+    file: ./environment/identity.json
+  chat-environment:
+    file: ./environment/chat.json
+  game-environment:
+    file: ./environment/game.json
+  notification-environment:
+    file: ./environment/notification.json
+  user-bff-environment:
+    file: ./environment/user-bff.json
+  admin-bff-environment:
+    file: ./environment/admin-bff.json

@@ -29,6 +29,15 @@ service versions that ship together, cut as a tag of this repository.
   second (with a burst of 200) and 10 hub connections. No log quotes a query — an emailed link carries a token: the
   access log writes the path and the upstream, the error log only the critical. No capability, a read-only file
   system, no new privileges.
+- **The four services and both BFFs, in Production** — never Development — each with its environment file
+  (`environment/`, mounted as `/run/secrets/environment.json`: addresses, connection strings, the throwaway secrets
+  and keys of `localhost`), an unprivileged image with no capability and a read-only file system, the internal network
+  only, 30 seconds at a stop. They reach the identity provider by its public name, which leads to the edge inside the
+  network, so a browser and a service see one issuer; they believe a client's address and scheme from the edge alone.
+  The edge listens on port 80 inside the network as outside it. The email provider's stub is an image of the Identity
+  Service's mappings, its journal on this machine's port 5400. Until the services' first release their images carry no
+  tag, and `compose.local.yaml` builds them from their repositories beside this one; the E2E suite of the platform host
+  runs green through the edge.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
 - **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the
   machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). Garage calls nowhere by

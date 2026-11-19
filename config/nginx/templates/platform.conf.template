@@ -3,15 +3,18 @@
 # through the identity host's alias, a service) needs are routed; any other path is a 404, the processes' own
 # /health, /ready, /version and API documents among them.
 
+# Port 80 inside the network as outside it: a service calls the identity host by the very address a browser uses.
+# (An unprivileged process may bind it: a container lets any user take a low port.)
+
 # A request by another host name, or by address, finds nothing.
 server {
-    listen 8080 default_server;
+    listen 80 default_server;
     return 404;
 }
 
 # The player app: the user BFF's API, avatars, sign-in and hub. The app's own files come with the frontend.
 server {
-    listen 8080;
+    listen 80;
     server_name ${PLATFORM_HOST};
     set $user_bff user-bff:8080;
 
@@ -45,7 +48,7 @@ server {
 # and the discovery document and key set the BFFs and the services read. Its player and admin routes are reached
 # through the BFFs only.
 server {
-    listen 8080;
+    listen 80;
     server_name ${AUTH_HOST};
     set $identity identity:8080;
 
@@ -71,7 +74,7 @@ server {
 
 # The admin app: the admin BFF's API, sign-in and hub. The app's own files come with the frontend.
 server {
-    listen 8080;
+    listen 80;
     server_name ${ADMIN_HOST};
     set $admin_bff admin-bff:8080;
 

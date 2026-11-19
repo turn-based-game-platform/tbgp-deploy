@@ -1,0 +1,76 @@
+// The Identity Service's environment on localhost: throwaway values, open nothing outside these containers. A server's
+// overlay mounts its own file instead.
+{
+  "ConnectionStrings": {
+    "Default": "Host=postgres;Port=5432;Database=identity_service;Username=identity_service;Password=local-identity-db",
+    "redis": "redis:6379,password=local-redis"
+  },
+  "RabbitMQ": {
+    "Host": "amqp://tbgp:local-rabbitmq@rabbitmq:5672"
+  },
+  "ObjectStorage": {
+    "ServiceUrl": "http://storage:3900",
+    "Region": "garage",
+    "AccessKey": "GK000000000000000000000000000000bb",
+    "SecretKey": "00000000000000000000000000000000000000000000000000000000000000bb"
+  },
+  // The email provider's stub, by its local name: nothing is sent, the E2E suite reads the links from its journal.
+  "Resend": {
+    "ApiUrl": "http://resend.localhost",
+    "ApiKey": "stub-resend-api-key",
+    "SenderName": "Platform",
+    "SenderEmail": "noreply@stub.invalid",
+    "ConfirmationTemplateId": "email-confirmation"
+  },
+  "Branding": {
+    "Name": "Turn-Based Game Platform"
+  },
+  // The local owner: the E2E suite makes its admins through it.
+  "Owner": {
+    "Email": "owner@test.com",
+    "Password": "Password123",
+    "DisplayName": "platform-owner"
+  },
+  "Auth": {
+    "PublicAddress": "http://auth.localhost",
+    "DefaultReturnUrl": "http://localhost/",
+    // Every player of a local run comes from this machine's one address: the attempt limits per client address would
+    // stop the E2E suite after a few players. A server keeps the committed limits.
+    "SignInLimit": {
+      "PermitLimit": 10000
+    },
+    "RegistrationLimit": {
+      "PermitLimit": 10000
+    },
+    "Keys": {
+      "Signing": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAqpmC8jPJZpQxw9wKSJS9pLXkjhhn2YXvSZTu+oMijCVSAtoG\nWaLGUekJrD78QB1g9tIYmRMDVbyudok2TxevCDcMsQAvMDx7Yv63tV6qYrcJLeWl\nXC1GdsA2jue0W290D+FbwDsMf41uscqI7QI4r469RYZppHAAx6LP38n+fWG3betE\n5U7pX2Dp0LbdMjxV2cFnfXn/uyVwlZnd5tCoKkXUwNohSxLeoHJoQnflPgx9fvUQ\nRXh+Sm7PROOOWUwLmOog34z/L+Jz5Ox/MSvKCwgzidxhcPgoWNmLN4W1w3xvI8R9\nafhoYO1JWqtfSru+uvEhW3eTDgyqju2yJncumQIDAQABAoIBADVlwU/QF8zsu7rj\nR7C6JbXFXRmA2BiEzIYKgNaWbxzQnZ/Y4D30LgD7YRSxzkC/MVdwIVTgV53hZfYi\nMoaFEjsPCADq3tpJRBGTSqsRS2GEivH7vEtivHh0517JdXFdLEXAMvizQtE10p0B\nmOQeWuHQWrvFO5HFoOjbtBcG4YoapeidZqir2IJutzpSuB/JN7SWm2jhUcbmupG3\nTt2nkcy9RdxqmCQG2rJl3gbyIVSJrEuZXYU94QIUol4FVRtyLHoTnIsF+RQvWy0U\nJI7Pu8P94p1YdUD9WDnL0Yg4JfV8+scBi5UsZVxenHUCAQvWFn3NXtBZ7AvQfIGE\nFSNoCuUCgYEAycJQ4VYvSdO9w+WGE9eNcAD58N922PrK3N9S+0hAHtVCQgdr78hF\na0EbvnwDsQnRohcSWEsfgpei/73DmOftf/IJYzBf0p0fRdNtYAmmVVWXEMNBhpJp\n6ThbzHytNN6+FXjB314kuvxIpIDDK/oNyWE5judRZhoEpnmwozqAbWMCgYEA2Ha1\nndoL5xoHsLtn3gCMlaDj6uLkZ7s+REjROuPfWpDqoX3u4Qubb0nQ75PbxWYzCMRN\nrqw+UrI9L1PpPs1q4GmDXwQyDW8aGQ8r3ENCrmge8rzh1UXU7hSsFCqumALFXFOP\nQiXV0TNsPKx/2vwG2TwRC5MT3NXsVOC0C77owtMCgYAUty/owxmd4fDFEWb/2Iz8\nKA2BruAcDTwRC5kQle2HfOwNrYdmmlCOX6QCnecfIVv14ZqPmD8HAJzK12gi5gVb\nsrVGCux7yogwejHrv3HlpyEYpoOu1o+rU48RYufB2vD3cWuujJMG4+ptgY8Ij+ck\neygWxSd1bUx27120lMgk8wKBgHKTOwSHgp9bjtCEEbFXdxJIK/uLBzzExmucY2sZ\nbILii97Y6pUh8K8SUk5NZBlzQ/YS+c9ICmD5SRuA/cepMTYBg3DKprenpBe5iQy4\naVYpdKAlTB/4K4GtXXv7L5j0doStEfoATtHBtzvSToaZugJIIfmPawcMEGDI42QI\nM+nTAoGBAKeL76tmT88PbDrwYkwRI6z54HGj9WuoRXyp3UHt9/REFyb4Hr24vI2U\nAQS8JLFIeEI/HUjVHkjxT9/KIYRUirgc5DaxlcELqulMwiPpuYakvrYhcbXsbzRe\n9SonvXPIb8Nzvx4lZG9ZHG38TSn06pPyeAi/4M0axeEgIKC+8wts\n-----END RSA PRIVATE KEY-----\n",
+      "Encryption": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAzugsiNBWK5dh39Q2NQdN7N/idnQVB67kEMbzora8O7Lbx/Cd\n3nBuCmnCARJ36oxQlIMC1dpMN8S48lcyhAGXgPS8P4MrQuYDHLsGq5Mdbq4nhcpv\nxMdpkZT8cVe3LizmMFEHx6+F8XBUKxPpDv8+IE5Ux0ssHX5YLyj5Q7PilDV/weEM\nqKZfWRuX/SG4coyOuxiKZP/KHgcQfeNwUTixSj/YmLGEbVeyguG/UeWGEkaQw9q2\nZvrbjnO7zcw1z2M5TBE9sUJOUFHGeoFa+rrf5vI/AG4MBBOesa/MuoETmEgD1fFZ\nZpmFDU5gKLBdP4vQzQ8KiX0eI0TJ9WadJ9HVEQIDAQABAoIBAAF0lqObu49w8CpP\n5tW2qHCrHn+wz1kPfOE1VQ9m86oD1xHv+lxPNCb0mX3CcH+A3yw8Q6/XakPWKWri\n/CL7k+I/Vnen54z/6zOviRt53HIj3XlOdDzRHkf84U22zT4Q6MmcOE7KSEnrfVwU\nNsZ5OymlA2mneLb4ZYxnYGF+iXB7cJxXbH6zbWgiUuzFQfwtUot/E30PoMbvCOwW\nd+BDPNsMk2S/HgztupeTqUGKt+UorGb2LCuf+4o19Pv7tLd8VZouD6Ee6EnqQfKE\n2Ir+36KE8YGtaTZJxAFeJJABsdqR/ZzkeGC6cS8jrfD2V1yP7hNhFPeBW/9dkOQm\n0ZVsmtUCgYEA1VOS7wlTqOxaosZYZk65Janc15XIgEkS+kNoWqlLv2LPHum/A5p9\nLAvAxJEvArVf4/TVX0ZNuFl6OPDmso4dFhbJlxoM/l+B8LPW+BIuB8hiopqmAig0\nQE1zSFl0KAzcAIu5F0p9NtaOOeMi85vqdRCP/Rp8OriOk9dRIvqxtX8CgYEA+Evb\nQaYHr3MDAe8Mpk5qDhipqLzTa/MLfXLn8kPn4aQB+M9tVyZF95RrfAdAizSaSQ4B\n72VzSxULum1zSNcuNc2ffw/4ABLwHqV2JwXAI2yKCx2i5NHjpfP7B1mwQpTy2kL0\nXBlvGJSsqzDZT5fOijYFzT8QtpbS8fh7zVarXW8CgYA1Ytnlqk7eem/gRoT+7XqW\nO2FCLoDj4eW27cGi1rVXKxIsaVDdRP9IU5SlXLQIGH3r3Wy8kCqJFRNqRpdlXf1X\ndtJyVxmjWyF4rHkC0gHk/rf4e31KEueoo/lSxNg14an5FP54HrMhUyZ6xCYOExnk\nvAVc0RD/3QoJY5wxhc2NXwKBgQDW1rv2R7SqqLdXewHU/FBjtg9Gw2ukIf41I7Fy\nPDNtV72lDcWr/J/ZowCFprjAOlmtEIO4Im3p72Hgg0eXJSkEwNBa3vRVDA3cVoqv\nJRilDgs7pv8FQl7Zfwwbxgzu73ZaSEirUA6ClFH7Jh9B8TZy/F90wjax5jrLx5dH\nitBn3QKBgQCAHs6UHIPlTTOtwLe3tCZfAJV68F6djgsrrinJ971JKL5RuqGt9/tu\n/7Mz+isEXwXiIssGEsjguGZoAXsJJXfNeTDpQ6gcEccJthGraSY9SFoIKIfkX+tz\n1Hz9Kzio/H0usHaZeaCoeiJQh4DGSFxxud0Srmb4xHIRxs6An1RMYw==\n-----END RSA PRIVATE KEY-----\n"
+    }
+  },
+  "Clients": {
+    "UserBff": {
+      "RedirectUri": "http://localhost/signin-oidc",
+      "ClientSecret": "local-bff-client-secret"
+    },
+    "AdminBff": {
+      "RedirectUri": "http://admin.localhost/signin-oidc",
+      "ClientSecret": "local-bff-client-secret"
+    }
+  },
+  "DataProtection": {
+    "Certificate": "-----BEGIN CERTIFICATE-----\nMIIC5zCCAc+gAwIBAgIJANGmEj9cPwl9MA0GCSqGSIb3DQEBCwUAMDIxMDAuBgNV\nBAMTJ2lkZW50aXR5LXNlcnZpY2Uga2V5IHJpbmcgKGxvY2FsIHN0YWNrKTAgFw0y\nNjAxMDEwMDAwMDBaGA8yMTI2MDEwMTAwMDAwMFowMjEwMC4GA1UEAxMnaWRlbnRp\ndHktc2VydmljZSBrZXkgcmluZyAobG9jYWwgc3RhY2spMIIBIjANBgkqhkiG9w0B\nAQEFAAOCAQ8AMIIBCgKCAQEApEDwKXSaYDO327DmlRanETAxiHPxCK676CPgiJxY\nNkF3jyQXpPFzZBlJWgiDr7V4aeMih2Ovte6oqGpA48GRSf4J6abTzzQN7/DsG+Qi\nu/hurqmpv/shH+nxACMV3uKXROEwiokRrvY2JZsA8HVW1YFsEJ6ZwyR4hb5+xX1l\nXo8GXa0tmMb+2TgSraX1yXfH+5nGqNClTWn71Qi5fd+b9TF3WOWmFYozHlbjQClM\nXTZcfIBv/G6SrkrkkrWraMwtoBkzmRwgaLa6yd3FTdXrHJ6FAUujcpZbIl5Rv0Jm\nEyOI+fxdt+Yrs50BtEwHqFoC1Gv3yvD5MsF5WpvM4Q1LSQIDAQABMA0GCSqGSIb3\nDQEBCwUAA4IBAQCY7TDOqDeWIMBwnCc26piVK6HrpoA6iFZj1e0Vutd/dS1tDzvU\nEcqwPXFlx3jWqtV6ET67uzEp+z7WMJ4Wk2qYJ1IIsnfOvxUS17BmL6/KjMvE+SZy\n4tx/BqN/Wh749hRSXOwFATKdG4uH85bKzEOb9MPC9khFccantrl6S5FlvFa4dtYg\ndVN5/YlxUt3Yxu+Ob5ekXFFmG+VRWIJpY3/+bxEewgRGidp3KbUWrSvpjggaiN95\n/0nTosqGmYQ0udf+wuvSekMceIQJwQ2EY39vF9W3gHm4DZ07pR5CDkRYXnnD8Mc1\nVBfQ0LeCokIbzDPWCwkXmQCAecSNR+5dVohX\n-----END CERTIFICATE-----\n",
+    "CertificateKey": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEApEDwKXSaYDO327DmlRanETAxiHPxCK676CPgiJxYNkF3jyQX\npPFzZBlJWgiDr7V4aeMih2Ovte6oqGpA48GRSf4J6abTzzQN7/DsG+Qiu/hurqmp\nv/shH+nxACMV3uKXROEwiokRrvY2JZsA8HVW1YFsEJ6ZwyR4hb5+xX1lXo8GXa0t\nmMb+2TgSraX1yXfH+5nGqNClTWn71Qi5fd+b9TF3WOWmFYozHlbjQClMXTZcfIBv\n/G6SrkrkkrWraMwtoBkzmRwgaLa6yd3FTdXrHJ6FAUujcpZbIl5Rv0JmEyOI+fxd\nt+Yrs50BtEwHqFoC1Gv3yvD5MsF5WpvM4Q1LSQIDAQABAoIBAHkXMratMt43YpVA\nzk0dPR9r0yiQqSLIhtk2EeNEt7eP/g92AURliLdD+RK58jNIarRNcfg0IqbSgl5e\nruX5nx3YfgBWMBKygo/gooBRaNYA6cA0bmONRTdc5YI/W3FMxU5PYdTQBkxhUTva\nERA0wUZ3um5qLltx+LRI4va/YksZoau4d/8cFzMjn7aC3DTM2ttbjz8bW0eNpUnX\nrz53GNs4jCBq3c76UTPM6RStOKAlMuJvHItCERokeefIQtM6+V8swoCoJmOawPVV\n9RoBv26OhoNvCvkoPZawk0hGdPet34P3zSptQB+ujs/CYz6hF79UWVXqilVQ7Feq\nNt8EtJ0CgYEAyjYl9cmvL1j8ZG9VLmcFVfZnOrAN2cFu0od1uDWs35SXw3N5uFrD\nLeo6mqmxNcD/1bx8OPosOdSBst+fXFJWmq14FCtFf7nyjXO9QV88geyUmEFPfc1c\nXI8i5H0UTrm9V9+6Ls/l/CVVJ1PyiQODOVgvsJXXbqns55Rjb/if+M8CgYEAz/IA\nWu9za8k7euZPBsn4U3JMRKDcIXq2ptrrNwpaAHT17B6RDfC8wDHIqC/FUYypozB7\n1zLCS3neSDukCtArbDmfxfn+E0E5HQWNXzqlH6nHW81+SyBadyI33yF1H1gR8ZLb\nfxPcKck34BC6H+Jj/zypreh07JMU6r6f10r40GcCgYAIBBmBItuk/twShy9TRZY6\nkCgLdYs3BKoGAoSyJr6RpmxVvTAoFMEEAvMLyopR3TLHIE+0WoaCTGBP3PmOSV1R\niGroMcbxh0eMP/hSrRnS9LP3TS9/hzKQIMR7VlIFxOsynpXc4TT2x+wWQQeuUstS\n7KIHWAlQQ8A2dfVzLOH6lQKBgQCN2lV5sy02kzD7Ns8kH3VCX489pcplIFQnYOHi\nSzJ4a1EzwOpM6zOnnI54hRYC+oTiaPmiJOM8H6eN+Pl/0uA8VNb0dARp2C2A6b+1\n/ciU3/m6W2VTFIACExqwIR/HwQmElR0dBExFSRnPxTli9MooXJaXpyLUG8XCGUXq\n1R8E8wKBgAQpDVQ/vq+OaxRWK84VkOaxtH5XdCy9EFoWMEbOlvF/q/G5FVzNlJat\nkhJFEJlg9RUneqiQJ8OGQJV1+tubktxgNa0UKOyAJQnG4x8cJwc0Ngn+nSLKyi/s\n7qcZDxophkp2MNPbHrmZnOPc/PbfwPbYcftFBXw5rplcAZWFr/VK\n-----END RSA PRIVATE KEY-----\n"
+  },
+  // The edge, the one proxy whose X-Forwarded-For and X-Forwarded-Proto are believed.
+  "ForwardedHeaders": {
+    "KnownProxies": [ "10.89.0.10" ]
+  },
+  "Serilog": {
+    "WriteTo": {
+      "Seq": {
+        "Name": "Seq",
+        "Args": { "serverUrl": "http://seq" }
+      }
+    }
+  }
+}
