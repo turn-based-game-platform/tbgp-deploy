@@ -46,7 +46,8 @@ file (`environment/`, mounted as `/run/secrets/environment.json`), from an unpri
 read-only file system, on the internal network only, with 30 seconds to finish its work at a stop. They reach the
 identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
 a browser and a service; they trust the edge alone for a client's address and scheme. The email provider's stub runs
-the Identity Service's own mappings as an image of that service.
+the Identity Service's own mappings as an image of that service. An environment file holds the very keys the
+development stack gives its process, the edge's trust the one addition — the platform host's tests check both sides.
 
 Every container has a memory limit, measured on the E2E suite: about 3.7 GB in all, sized for a 4 GB server, the
 .NET processes for two processors.
@@ -71,7 +72,7 @@ shutdown and has 60 seconds for it.
 Nothing is sent outward but what the product needs. The platform's traffic runs on the `internal` network, which has
 no route out of the machine, so no piece can call the internet whatever its image would do by itself; only what
 publishes a port joins the `edge` network. Garage calls nowhere by itself; Seq's update checks and usage reports are off
-by default.
+by default, and the platform's E2E suite reads them.
 
 ## The edge
 
