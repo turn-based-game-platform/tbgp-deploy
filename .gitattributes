@@ -1,0 +1,7 @@
+# Text by default, stored with LF. What the containers read - the compose file, configuration, scripts, environment
+# and secret files - keeps LF in the Windows working tree too: Docker mounts the working tree's files as they are, and a
+# CRLF script breaks under sh.
+* text=auto eol=lf
+
+# PowerShell runs here, on Windows.
+*.ps1 text eol=crlf

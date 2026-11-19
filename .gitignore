@@ -1,0 +1,3 @@
+# Compose reads these by itself when they exist: a personal override or variables file stays on its machine.
+compose.override.yaml
+.env
