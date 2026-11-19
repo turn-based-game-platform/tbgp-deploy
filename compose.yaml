@@ -1,0 +1,164 @@
+# The platform release: every service and every piece of infrastructure, each image pinned by digest, on one Docker
+# network. It runs as it is on localhost (`docker compose up`) with the throwaway values of this repository; a server
+# adds its own overlay on top - its environment and secret files instead of these, its limits.
+# The infrastructure runs the versions the services' tests and the local development stack run, one image each.
+# Nothing is sent outward but what the product needs: the infrastructure sits on a network with no route out of the
+# machine, and what an image would do by itself (an update check) is switched off too.
+name: tbgp
+
+networks:
+  # The platform's own traffic. No route out of the machine: nothing on it can call the internet.
+  internal:
+    internal: true
+  # What is reached from this machine (a published port) or must reach out.
+  edge:
+
+services:
+  postgres:
+    image: postgres:18.3@sha256:7e32e9833a6fb1c92c32552794cb6ed569d51b445a54907d35fc112ef39684db
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+      # The cluster the services accept - UTF-8, PostgreSQL's built-in C.UTF-8 collation - and SCRAM passwords; a
+      # service refuses a database created otherwise.
+      POSTGRES_INITDB_ARGS: >-
+        --auth-host=scram-sha-256 --auth-local=scram-sha-256
+        --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C.UTF-8
+    secrets:
+      - postgres-password
+      - identity-db-password
+      - chat-db-password
+      - game-db-password
+      - notification-db-password
+    volumes:
+      # The 18.x image keeps its data under /var/lib/postgresql (in 18/docker) and declares that folder its volume.
+      - postgres-data:/var/lib/postgresql
+      - ./config/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the server the image runs while it initializes listens only on its socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres", "--dbname=postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [internal]
+    # A fast shutdown: open transactions roll back, the server writes a checkpoint and stops cleanly.
+    stop_signal: SIGINT
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.6@sha256:8b30009c0de4fdb3fb67deb8afab050fe454e9b233c6a2c142ec34fcc51fa7f5
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    secrets:
+      - redis-auth.conf
+    volumes:
+      - redis-data:/data
+      - ./config/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(sed -n 's/^requirepass //p' /run/secrets/redis-auth.conf)\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [internal]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.3-management@sha256:fd4626e7c8ff066fc2ad8a608fd0364419ca919de00ddaca4bf1159f8350c1c8
+    # The node's name comes from the host name, and its data folder from the node's name: a fixed host name keeps the
+    # data on the volume the node's own across containers.
+    hostname: rabbitmq
+    secrets:
+      - source: rabbitmq-credentials.conf
+        target: /etc/rabbitmq/conf.d/20-credentials.conf
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    networks: [internal]
+    restart: unless-stopped
+
+  # MinIO runs as its image's own user, minio, but the image's /data folder - which a new volume copies, owner
+  # included - belongs to root: this one-off step hands the volume to minio before MinIO starts.
+  minio-volume:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    user: root
+    entrypoint: ["chown", "-R", "minio:minio", "/data"]
+    volumes:
+      - minio-data:/data
+    network_mode: none
+    restart: "no"
+
+  minio:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:cf23643a6cf9ce159c57643ceb88279e431262282428c9e0bf3a7ef1a97e84b4
+    command: ["server", "/data"]
+    depends_on:
+      minio-volume:
+        condition: service_completed_successfully
+    environment:
+      # The root credentials from secret files (a name under /run/secrets).
+      MINIO_ROOT_USER_FILE: minio-root-user
+      MINIO_ROOT_PASSWORD_FILE: minio-root-password
+      # No web console: nothing here needs it, and it is one less thing listening.
+      MINIO_BROWSER: "off"
+      # No update check at start (on by default) and no health reports to the vendor (off by default, stated).
+      MINIO_UPDATE: "off"
+      MINIO_CALLHOME_ENABLE: "off"
+    secrets:
+      - minio-root-user
+      - minio-root-password
+    volumes:
+      # /data is the folder the image declares its volume: mounted anywhere else, every start would leave an empty
+      # anonymous volume behind.
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [internal]
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:2026.1.17526@sha256:76f6ecdf9f742442f5b7e31eb9b94084b952af0575049d5c1e9d9101a6c8100f
+    environment:
+      ACCEPT_EULA: "Y"
+      # On localhost the log viewer asks for no sign-in; a server's overlay sets the administrator's password instead.
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    volumes:
+      - seq-data:/data
+    ports:
+      # The log viewer (and its API) on this machine only.
+      - "127.0.0.1:5342:80"
+    # The services send their logs over the internal network; a published port needs the edge one. Its update checks
+    # and usage reports are off by default (settings of its own, checked when the release is verified).
+    networks: [internal, edge]
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  rabbitmq-data:
+  minio-data:
+  seq-data:
+
+secrets:
+  postgres-password:
+    file: ./secrets/postgres-password
+  identity-db-password:
+    file: ./secrets/identity-db-password
+  chat-db-password:
+    file: ./secrets/chat-db-password
+  game-db-password:
+    file: ./secrets/game-db-password
+  notification-db-password:
+    file: ./secrets/notification-db-password
+  redis-auth.conf:
+    file: ./secrets/redis-auth.conf
+  rabbitmq-credentials.conf:
+    file: ./secrets/rabbitmq-credentials.conf
+  minio-root-user:
+    file: ./secrets/minio-root-user
+  minio-root-password:
+    file: ./secrets/minio-root-password
