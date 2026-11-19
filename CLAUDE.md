@@ -47,8 +47,9 @@ secrets/                             # throwaway local credentials, one file per
   start leaves an anonymous volume behind). An image that runs as root and has nothing to drop to (Garage) runs with no
   capability, a read-only file system and no new privileges.
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic; `edge`
-  only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are switched
-  off as well, each found in that image's documentation.
+  only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are off as
+  well, each found in that image's documentation: none of the images makes one by default, and the platform host's E2E
+  suite reads Seq's settings for them.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge (nginx,
   port 80), the log viewer (Seq, 5342) and the email provider's stub (5400 — the E2E suite reads its journal).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a
@@ -71,6 +72,11 @@ docker compose down --volumes
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
 `http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`), the scenario matrix left out —
 the services in Production publish no API document.
+
+The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
+running: the infrastructure's images at the AppHost's tags, and each environment file with the very keys the AppHost
+gives its process — only the edge's trust (`ForwardedHeaders`) is the release's alone. A key added to or removed from
+an environment file is added to or removed from the AppHost too.
 
 ## Commits
 - Works directly on `main`. `type(scope): description`, single line, no body, no co-author. Scope = the area: `compose`,
