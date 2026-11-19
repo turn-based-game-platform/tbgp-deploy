@@ -61,27 +61,31 @@ data too.
 |---|---|---|
 | PostgreSQL | `postgres:18.3` | The cluster as the services require it (UTF-8, the built-in `C.UTF-8` collation); one database and one user per service, the user owning only its database |
 | Redis | `redis:8.6` | Password from a secret file; kept on disk in an append-only file synced every second |
-| RabbitMQ | `rabbitmq:4.3-management` | Its own user from a secret file; a fixed host name, so its data stays its own across containers |
+| RabbitMQ | `rabbitmq:4.3-management` | Its own user from a secret file; a fixed node name, so its data stays its own across containers |
 | Object storage | `dxflrs/garage` | Garage, S3-compatible, one node set up at start; its key from its environment file; no capability, a read-only file system |
-| Seq | `datalust/seq` | The logs of every service; on `localhost` without a sign-in |
+| Seq | `datalust/seq` | The logs of every service; on the internal network alone, its viewer published by the edge; on `localhost` without a sign-in |
 
-Every image is pinned by tag and digest, the tag being the version the services' tests and the development stack run.
-Each piece keeps its data on a named volume, mounted where its image declares its volume. PostgreSQL stops with a fast
-shutdown and has 60 seconds for it.
+Every image is pinned by tag and digest, the tag being the version the services' tests and the development stack run,
+and runs with the environment the development stack gives it, the credentials aside — the platform host's tests check
+both. Each piece keeps its data on a named volume, mounted where its image declares its volume. PostgreSQL stops with a
+fast shutdown and has 60 seconds for it.
 
 Nothing is sent outward but what the product needs. The platform's traffic runs on the `internal` network, which has
-no route out of the machine, so no piece can call the internet whatever its image would do by itself; only what
-publishes a port joins the `edge` network. Garage calls nowhere by itself; Seq's update checks and usage reports are off
-by default, and the platform's E2E suite reads them.
+no route out of the machine, so no piece on it can call the internet whatever its image would do by itself. Docker
+publishes no port from such a network: what publishes one joins the `edge` network, which has a route out, and only
+what does nothing but what this repository's files say — the edge itself and the email provider's stub, whose mappings
+call nowhere. Seq, whose own settings could call out (its update checks and reports, off by default — the platform's
+E2E suite reads them), stays on the internal network alone, and the edge publishes its viewer.
 
 ## The edge
 
-nginx is the platform's one port. It routes by host name — the player app to the user BFF, the identity provider's
+nginx is the platform's one way in. It routes by host name — the player app to the user BFF, the identity provider's
 host to the Identity Service, the admin app to the admin BFF — and only the paths a browser needs: the API, the
 avatars, the sign-in and the notification hub on the two apps; the account pages, the sign-in steps, the token and
 revocation endpoints and the discovery document on the identity host. Everything else is a 404, the processes' own
 `/health`, `/ready`, `/version` and API documents among them. Inside the network the identity host's name leads to the
-edge as well, so a BFF or a service reaches the identity provider by the address a browser uses.
+edge as well, so a BFF or a service reaches the identity provider by the address a browser uses. On a port of its own,
+5342, it publishes the log viewer for an operator on the machine.
 
 On every answer it says `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` — nothing is indexed until the
 platform opens. A body is at most 1 MB, a slow client is cut after 10 seconds, and one address gets 30 requests a second
