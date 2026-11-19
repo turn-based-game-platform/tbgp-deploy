@@ -17,6 +17,7 @@ their own repositories' pipelines.
 compose.yaml                         # the platform
 config/postgres/initdb/              # one database + one user per service (runs on an empty volume)
 config/redis/redis.conf              # behaviour; the password is included from a secret file
+config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 ```
 
@@ -24,11 +25,12 @@ secrets/                             # throwaway local credentials, one file per
 - **Images:** each pinned as `tag@sha256:digest`; the infrastructure's tag is the version the services' tests and the
   development stack run, and moves with them. Never `latest`.
 - **Credentials and secrets:** files, mounted as Compose secrets (`/run/secrets/…` or the path an image reads) — never
-  an environment value on a command line or in the compose file. The local ones in `secrets/` are throwaway and
-  committed; a real secret never enters this repository.
+  an environment value on a command line or in the compose file. The one exception is Garage, which reads its key
+  from its environment only: an environment file (`secrets/garage.env`, `env_file`). The local ones in `secrets/` are
+  throwaway and committed; a real secret never enters this repository.
 - **Data:** a named volume per piece, mounted at the folder its image declares its volume (mounted elsewhere, every
-  start leaves an anonymous volume behind). A volume a non-root image cannot write is handed to that image's user by a
-  one-off step before it starts.
+  start leaves an anonymous volume behind). An image that runs as root and has nothing to drop to (Garage) runs with no
+  capability, a read-only file system and no new privileges.
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic; `edge`
   only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are switched
   off as well, each found in that image's documentation.
