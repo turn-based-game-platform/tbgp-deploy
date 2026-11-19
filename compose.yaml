@@ -8,10 +8,13 @@ name: tbgp
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
-# memory), the internal network only, and 30 seconds to finish its work at a stop.
+# memory), the internal network only, and 30 seconds to finish its work at a stop. Two processors at most, as the
+# server has, and 256 MB unless a process needs more: the runtime sizes its heap and threads by what it is given.
 x-dotnet: &dotnet
   environment:
     ASPNETCORE_ENVIRONMENT: Production
+    DOTNET_PROCESSOR_COUNT: "2"
+  mem_limit: 256m
   tmpfs:
     - /tmp
   cap_drop: [ALL]
@@ -35,6 +38,7 @@ networks:
 services:
   postgres:
     image: postgres:18.3@sha256:7e32e9833a6fb1c92c32552794cb6ed569d51b445a54907d35fc112ef39684db
+    mem_limit: 512m
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
       # The cluster the services accept - UTF-8, PostgreSQL's built-in C.UTF-8 collation - and SCRAM passwords; a
@@ -66,6 +70,7 @@ services:
 
   redis:
     image: redis:8.6@sha256:8b30009c0de4fdb3fb67deb8afab050fe454e9b233c6a2c142ec34fcc51fa7f5
+    mem_limit: 96m
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     secrets:
       - redis-auth.conf
@@ -82,6 +87,8 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.3-management@sha256:fd4626e7c8ff066fc2ad8a608fd0364419ca919de00ddaca4bf1159f8350c1c8
+    # Measured at 244 MB under three E2E runs; its memory alarm, which holds back publishers, sits at 60% of the limit.
+    mem_limit: 384m
     # The node's name comes from the host name, and its data folder from the node's name: a fixed host name keeps the
     # data on the volume the node's own across containers.
     hostname: rabbitmq
@@ -103,6 +110,7 @@ services:
   # nowhere else. Its image has no shell and runs as root: no capability, a read-only file system, no new privileges.
   storage:
     image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
+    mem_limit: 96m
     command: ["/garage", "server", "--single-node", "--default-access-key"]
     env_file: ./secrets/garage.env
     volumes:
@@ -121,6 +129,7 @@ services:
 
   seq:
     image: datalust/seq:2026.1.17526@sha256:76f6ecdf9f742442f5b7e31eb9b94084b952af0575049d5c1e9d9101a6c8100f
+    mem_limit: 768m
     environment:
       ACCEPT_EULA: "Y"
       # On localhost the log viewer asks for no sign-in; a server's overlay sets the administrator's password instead.
@@ -142,6 +151,7 @@ services:
   # (it writes only to its tmpfs), no new privileges.
   nginx:
     image: nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
+    mem_limit: 64m
     environment:
       PLATFORM_HOST: localhost
       AUTH_HOST: auth.localhost
@@ -180,6 +190,7 @@ services:
   # `resend.localhost`: the Identity Service sends the provider's key over plain http only to a local name.
   resend-stub:
     image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:unreleased
+    mem_limit: 128m
     ports:
       - "127.0.0.1:5400:80"
     healthcheck:
@@ -204,6 +215,8 @@ services:
   identity:
     <<: *dotnet
     image: ghcr.io/turn-based-game-platform/tbgp-identity-service:unreleased
+    # More than the others: it decodes an uploaded picture and encodes it anew.
+    mem_limit: 384m
     secrets:
       - source: identity-environment
         target: environment.json

@@ -45,6 +45,9 @@ secrets/                             # throwaway local credentials, one file per
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic; `edge`
   only what publishes a port or must reach out. An image's own outward calls (update checks, telemetry) are switched
   off as well, each found in that image's documentation.
+- **Memory:** every container has a `mem_limit`, set by measurement (README, "Memory"), and every .NET process
+  `DOTNET_PROCESSOR_COUNT=2`; a change of a service that may move its memory is measured again — the peaks of
+  `docker stats` under E2E runs, no restart, nothing killed for memory.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge (nginx,
   port 80), the log viewer (Seq, 5342) and the email provider's stub (5400 — the E2E suite reads its journal).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a

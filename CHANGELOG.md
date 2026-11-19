@@ -38,6 +38,9 @@ service versions that ship together, cut as a tag of this repository.
   Service's mappings, its journal on this machine's port 5400. Until the services' first release their images carry no
   tag, and `compose.local.yaml` builds them from their repositories beside this one; the E2E suite of the platform host
   runs green through the edge.
+- **A memory limit on every container and two processors for every .NET process**, set by a measurement of three E2E
+  runs through the edge (no restart, nothing killed for memory, about 1.5 GB at the peak): the services 256 MB, the
+  Identity Service 384, PostgreSQL 512, RabbitMQ 384, Redis and Garage 96 each, Seq 768, nginx 64, the email stub 128.
 - Every credential is a file mounted as a Compose secret; the throwaway local ones are in `secrets/`.
 - **Nothing is sent outward but what the product needs:** the infrastructure sits on a network with no route out of the
   machine (`internal`); only what publishes a port joins the `edge` network (for now Seq). Garage calls nowhere by

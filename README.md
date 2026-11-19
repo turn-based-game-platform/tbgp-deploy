@@ -86,9 +86,17 @@ services' own, per account. Its log names the path without its query: an emailed
 unprivileged, with no capability and a read-only file system; the host names come from its environment and are filled
 into its configuration at start.
 
+## Memory
+
+Every container has a limit, and every .NET process two processors (`DOTNET_PROCESSOR_COUNT`), as the server has; the
+runtime sizes its heap and threads by them. Measured under three E2E runs in a row through the edge — no restart, no
+container killed for memory — the peaks were: the services 90–160 MB of 256 (the Identity Service 244 of 384),
+PostgreSQL 94 of 512, RabbitMQ 244 (its limit raised to 384: its memory alarm holds back publishers at 60%), Seq 167 of
+768, Redis 17 and Garage 28 of 96, nginx 17 of 64. About 1.5 GB in all.
+
 ## How a server differs
 
 A server runs this same `compose.yaml` with an overlay of its own on top: the credential and environment files its
 operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge, the real
-email provider instead of the stub, a sign-in for the log viewer, the memory limits. None of its values is in this
-repository.
+email provider instead of the stub, a sign-in for the log viewer, other memory limits where it needs them. None of its
+values is in this repository.
