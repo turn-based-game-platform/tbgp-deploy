@@ -18,11 +18,14 @@ compose.yaml                         # the platform
 compose.local.yaml                   # builds the services' images from their repositories beside this one
 config/postgres/initdb/              # one database + one user per service (runs on an empty volume)
 config/redis/redis.conf              # behaviour; the password is included from a secret file
+config/rabbitmq/10-memory.conf       # the broker's memory limit, the container's own (it does not see it)
 config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
 config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeouts, headers, Docker's DNS
 config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
 environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
+release-train.md                     # the versions of each platform release, its history, how a release is cut
+LICENSE                              # GNU AGPL v3, as every repository of the platform
 ```
 
 ## Conventions
@@ -34,11 +37,17 @@ secrets/                             # throwaway local credentials, one file per
   server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
   and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
   `config/rabbitmq/10-memory.conf` tells it the same value — change both together.
-- **The .NET processes** share the `x-dotnet` anchor: `Production`, their environment file as the secret
-  `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file system with `/tmp` in memory,
-  `internal` only, 30 seconds at a stop. An environment file holds what a deployment's environment holds — addresses,
-  connection strings, secrets, keys — and nothing of the behaviour, with one named exception: the Identity Service's
-  attempt limits per address are lifted, since every local player comes from one address.
+- **The .NET processes** share the `x-dotnet` anchor: `Production` and two processors (`x-dotnet-environment`), their
+  environment file as the secret `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file
+  system with `/tmp` in memory, `internal` only, 30 seconds at a stop. A merge is shallow: a service that sets variables
+  of its own replaces the shared environment whole, so it merges `*dotnet-environment` in again (the platform host's
+  tests fail otherwise). An environment file holds what a deployment's environment holds — addresses, connection
+  strings, secrets, keys — and nothing of the behaviour, with one named exception: the Identity Service's attempt limits
+  per address are lifted, since every local player comes from one address.
+- **The platform's version** is the release's: one line, `x-platform-version`, which both BFFs get as
+  `Platform__Version` (in `compose.yaml`, not in an environment file — a server's overlay replaces those, and the
+  version is no deployment's). It changes only when the owner cuts a platform release: with `release-train.md`, the
+  `CHANGELOG.md` section and the signed tag `vX.Y.Z` — no BFF is released for it.
 - **Credentials and secrets:** files, mounted as Compose secrets (`/run/secrets/…` or the path an image reads) — never
   an environment value on a command line or in the compose file. The one exception is Garage, which reads its key
   from its environment only: an environment file (`secrets/garage.env`, `env_file`). The local ones in `secrets/` are
@@ -79,10 +88,11 @@ the services in Production publish no API document.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
 running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials
-aside — files here, throwaway variables there), and each environment file with the very keys the AppHost gives its
-process — only the edge's trust (`ForwardedHeaders`) is the release's alone — and none outside a section. A key or a
-variable added here or removed is added or removed in the AppHost too.
+aside — files here, throwaway variables there), and each process with the very keys the AppHost gives it, from its
+environment file and its variables here together, none given by both — only the edge's trust (`ForwardedHeaders`) is
+the release's alone — none outside a section, and the shared .NET environment on every one. A key or a variable added
+here or removed is added or removed in the AppHost too.
 
 ## Commits
 - Works directly on `main`. `type(scope): description`, single line, no body, no co-author. Scope = the area: `compose`,
-  `config`, `secrets`, `readme`, `claude`, `changelog`, `release`, `deps`, `ci`.
+  `config`, `secrets`, `readme`, `claude`, `changelog`, `release`, `license`, `deps`, `ci`.
