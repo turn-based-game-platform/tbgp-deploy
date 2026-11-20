@@ -54,3 +54,12 @@ service versions that ship together, cut as a tag of this repository.
   but what this repository's files say: the edge itself and the email provider's stub, whose mappings call nowhere.
   Seq, whose own settings could call out (its update checks and reports — off by default, which the platform host's E2E
   suite reads), stays on the internal network alone, and the edge publishes its viewer.
+- **The platform's version lives here** — one line of `compose.yaml`, `x-platform-version` (0.4.0, the last cut), which
+  both BFFs get as `Platform__Version` and report: the player app in its corner, the admin app in its systems overview.
+  It is the release's, not a BFF's: it is cut with this repository's tag, and no BFF is released for it any more. What
+  every .NET process shares (Production, two processors) is an anchor of its own, which a service that sets variables
+  of its own merges in again — a merge replaces a service's environment whole.
+- **`release-train.md`** — the versions each platform release ships, the history of the releases since 0.1.0 and how a
+  release is cut: the services released, their digests and the platform's version in `compose.yaml`, this file and the
+  changelog in one commit, a signed tag `vX.Y.Z`.
+- **`LICENSE`** — GNU AGPL v3, as every repository of the platform.
