@@ -1,0 +1,77 @@
+# Release train
+
+> The platform's bill of materials: which service, library and contracts versions ship together as one platform
+> release. The release itself is `compose.yaml` at a platform tag of this repository — every image pinned by digest;
+> this file records the versions and their history. The **live** versions are each process's `GET /version`, gathered
+> by the admin BFF at `GET /api/admin/systems`.
+
+## Current release — platform 0.4.0 (2026-11-09)
+
+| Component | Version | Where the version lives |
+|---|---|---|
+| **Platform** (the bundle) | **0.4.0** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `vX.Y.Z` of this repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
+| identity-service | **0.3.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` (0.4.0's tags stand on `develop`; from the first release here on, the main pipeline puts it on the merge commit in `main`) |
+| chat-service | **0.3.0** | same |
+| game-service | **0.4.0** | same |
+| notification-service | **0.4.0** | same |
+| user-bff | **0.3.0** | same |
+| admin-bff | **0.3.0** | same |
+| **Platform.Shared.\*** libraries | **1.23.0** | the git tag `v1.23.0` in `platform-libs` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
+| **TurnBasedGame.Contracts** | **1.1.0** | the git tag `v1.1.0` in `tbgp-contracts` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
+
+## Release history
+
+| Platform | Date | Composition | Highlights | Tag |
+|---|---|---|---|---|
+| **0.4.0** | 2026-11-09 | identity 0.3.0 · chat 0.3.0 · game 0.4.0 · notification 0.4.0 · user-bff 0.3.0 · admin-bff 0.3.0 · libs 1.23.0 · contracts 1.1.0 | The foundation: one error contract and explicit nulls on every channel; consumer retries, inbox and outbox; BFF sessions required by default, CSRF, a secret in the cookie; registration and sign-in on the Identity Service's pages with attempt guards; the owner and admins; lists by cursor and by page, each on a named index; real readiness; settings checked at start; scheduled jobs on Quartz; one database and one set of images from the tests to the local stack; the E2E suite rebuilt. Virtual release (no deployment yet). | before this repository |
+| 0.3.0 | 2026-10-27 | identity 0.2.1 · chat 0.2.1 · game 0.3.0 · notification 0.3.0 · user-bff 0.2.2 · admin-bff 0.2.3 · libs 1.9.0 · contracts 1.1.0 | Server-authoritative games (outcome model, per-player views, setup phase, Battleship, Reversi, typed per-game contracts); realtime per-player push with a structured-JSON boundary; one platform JSON policy; typed error contract; message soft-delete and account deactivation; the admin systems matrix. Virtual release (no deployment yet). | before this repository |
+| 0.2.0 | 2026-10-27 | Not recorded at the time; the services were around 0.2.0. | First platform version reported by the BFFs. | none |
+| 0.1.0 | 2026-10-25 | Every service at 0.1.0 (the former lockstep train). | Baseline at the start of continuous changelog tracking. | none |
+
+## Model
+
+- **Each service** versions on its **own** SemVer track in its own repository (pre-1.0: minor = features, patch =
+  fixes) — `<VersionPrefix>` + `CHANGELOG.md` + a git tag `vX.Y.Z`. **Every merge to `main` releases the service:** its
+  main pipeline builds the image, pushes it to GHCR and puts the tag — naming the image digest — on the merge commit; a
+  version already tagged stops the run, so every merge to `main` carries a new version, a dependency-only change
+  included (a new runtime or library changes the image). Until that merge such a change is logged under `Dependencies`
+  in the service's `[Unreleased]`. The build stamps the git commit into `AssemblyInformationalVersion`
+  (`<service-version>+<gitSha>`), so `/version` pins the exact commit.
+- **Libraries and the contracts package** carry their version only in the git tag (CI packs from it) and their
+  changelog — never in project files.
+- **The platform version** is the bundle. The owner cuts it by hand when declaring a release, so between cuts the
+  services may run ahead of the last platform version. It is independent of the `Platform.Shared.*` libraries' version
+  on purpose: the libraries are a generic, product-agnostic platform reused across products. It belongs to the release,
+  not to a BFF: it lives here, beside the images, and the local development stack reports `local`.
+
+## Cutting a platform release
+
+1. Every service in the bundle is released: merged to `main`, its image in GHCR, its tag on the merge commit, its
+   `CHANGELOG.md` with the version's section.
+2. In `compose.yaml`, pin each service's image by the digest its pipeline reported, and set `x-platform-version` to the
+   new version — both BFFs report it from there, and no BFF is released for it.
+3. Update the tables above (the current release and a history row) and this repository's `CHANGELOG.md` in one commit.
+4. Tag that commit `vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself.
+
+## Services in the train (deployable product components)
+
+| Service | Repository | `/version` name | Role |
+|---|---|---|---|
+| Identity | `tbgp-identity-service` | `identity-service` | Auth (OpenIddict) + player profiles |
+| Chat | `tbgp-chat-service` | `chat-service` | P2P chat + invites |
+| Game | `tbgp-game-service` | `game-service` | GameSession state machine + game processors |
+| Notification | `tbgp-notification-service` | `notification-service` | SignalR hub + RabbitMQ consumers |
+| User BFF | `tbgp-user-bff` | `user-bff` | Public gateway for the user SPA |
+| Admin BFF | `tbgp-admin-bff` | `admin-bff` | Privileged gateway for the admin SPA |
+
+**Not part of the train:** `tbgp-platform-host` (the local .NET Aspire stack + the cross-service E2E tests —
+development only, no product version) and `platform-libs` (versioned on its own lockstep track).
+
+## How to read live versions
+
+- One process's own version: `GET /version` → `{ service, version, commit, buildTimeUtc, environment }`.
+- The platform version (the player app's corner, signed-in players only): `GET /api/platform/version` on the user BFF →
+  `{ platformVersion }`.
+- The whole train at once: `GET /api/admin/systems` on the admin BFF — the platform version (`platformVersion`) plus
+  every deployable component's version and readiness: the four services and the user BFF over HTTP, the admin BFF's own
+  in-process (with a `degraded` flag when any is not ready).
