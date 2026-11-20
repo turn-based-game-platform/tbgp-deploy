@@ -3,9 +3,9 @@
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
 a tag of this repository; a server deploys a new tag by itself.
 
-> Being built. In place: the infrastructure, the edge, the services and both BFFs. Next: the versions, the release
-> pipeline — until the services' first release their images carry no tag here, and the platform runs on images built
-> from their repositories (below).
+> Being built. In place: the infrastructure, the edge, the services and both BFFs, the platform's version. Next: the
+> release pipeline — until the services' first release their images carry no tag here, and the platform runs on images
+> built from their repositories (below).
 
 ## What is here
 
@@ -16,6 +16,8 @@ a tag of this repository; a server deploys a new tag by itself.
 | `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage, the edge (nginx) |
 | `environment/` | Each process's environment file for `localhost`: addresses, connection strings, throwaway secrets and keys |
 | `secrets/` | Throwaway credentials of the infrastructure, one file per secret ([what each is](secrets/README.md)) |
+| [`release-train.md`](release-train.md) | The versions that ship together, the history of the platform's releases, how a release is cut |
+| `LICENSE` | GNU AGPL v3, as every repository of the platform |
 
 ## Run it locally
 
@@ -39,6 +41,15 @@ viewer (Seq) is at `http://localhost:5342`, the email provider's stub — nothin
 machine's loopback. The local owner is `owner@test.com` / `Password123`; a new player confirms the address by the link
 in the stub's journal.
 
+## Versions
+
+A platform release is the set of service versions that ship together: `compose.yaml` at a tag `vX.Y.Z` of this
+repository, every image pinned by digest. The platform's own version is one line of it, `x-platform-version`, which both
+BFFs report — the player app in its corner (`GET /api/platform/version`), the admin app in its systems overview
+(`GET /api/admin/systems`, beside every component's own version and readiness). It is cut here, with the tag, and no
+BFF is released for it; the development stack reports `local`. [`release-train.md`](release-train.md) lists the
+versions of each release and how one is cut.
+
 ## The services
 
 The four services and both BFFs run as in production — `Production`, never `Development` — each with its environment
@@ -46,8 +57,10 @@ file (`environment/`, mounted as `/run/secrets/environment.json`), from an unpri
 read-only file system, on the internal network only, with 30 seconds to finish its work at a stop. They reach the
 identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
 a browser and a service; they trust the edge alone for a client's address and scheme. The email provider's stub runs
-the Identity Service's own mappings as an image of that service. An environment file holds the very keys the
-development stack gives its process, the edge's trust the one addition — the platform host's tests check both sides.
+the Identity Service's own mappings as an image of that service. A process gets from its environment file and from
+`compose.yaml` (the platform's version for the BFFs) the very keys the development stack gives it, the edge's trust the
+one addition, and every one shares Production and the server's processor count — the platform host's tests check both
+sides.
 
 Every container has a memory limit, measured on the E2E suite: about 3.7 GB in all, sized for a 4 GB server, the
 .NET processes for two processors.
