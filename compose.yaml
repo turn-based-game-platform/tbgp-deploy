@@ -6,6 +6,10 @@
 # route out of the machine, whatever an image would do by itself (an update check).
 name: tbgp
 
+# The platform's version: what both BFFs report - the player's app in its corner, the admin's systems overview. It is
+# the release's, not a BFF's: it is cut here, with this repository's tag, and no BFF is released for it.
+x-platform-version: &platform-version "0.4.0"
+
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
 # memory), the internal network only, and 30 seconds to finish its work at a stop. The runtime sizes its thread pool
@@ -13,10 +17,14 @@ name: tbgp
 # container's memory limit by itself.
 # Every container has a memory limit, measured on the E2E suite: a server's overlay changes one only when its server
 # differs.
+# A merge is shallow: a service that sets variables of its own replaces the shared environment whole, so it merges
+# x-dotnet-environment in again.
+x-dotnet-environment: &dotnet-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  DOTNET_PROCESSOR_COUNT: "2"
+
 x-dotnet: &dotnet
-  environment:
-    ASPNETCORE_ENVIRONMENT: Production
-    DOTNET_PROCESSOR_COUNT: "2"
+  environment: *dotnet-environment
   mem_limit: 256m
   tmpfs:
     - /tmp
@@ -275,6 +283,9 @@ services:
   user-bff:
     <<: *dotnet
     image: ghcr.io/turn-based-game-platform/tbgp-user-bff:unreleased
+    environment:
+      <<: *dotnet-environment
+      Platform__Version: *platform-version
     secrets:
       - source: user-bff-environment
         target: environment.json
@@ -286,6 +297,9 @@ services:
   admin-bff:
     <<: *dotnet
     image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:unreleased
+    environment:
+      <<: *dotnet-environment
+      Platform__Version: *platform-version
     secrets:
       - source: admin-bff-environment
         target: environment.json
