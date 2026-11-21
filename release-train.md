@@ -48,8 +48,10 @@
 
 1. Every service in the bundle is released: merged to `main`, its image in GHCR, its tag on the merge commit, its
    `CHANGELOG.md` with the version's section.
-2. In `compose.yaml`, pin each service's image by the digest its pipeline reported, and set `x-platform-version` to the
-   new version — both BFFs report it from there, and no BFF is released for it.
+2. In `compose.yaml`, pin each service's image by the digest its pipeline reported — `scripts/pin-images.ps1` reads
+   each service's newest release tag, whose message names its images by digest (the Identity Service's the email
+   provider's stub too), and writes them; review its diff — and set `x-platform-version` to the new version: both BFFs
+   report it from there, and no BFF is released for it.
 3. Update the tables above (the current release and a history row) and this repository's `CHANGELOG.md` in one commit.
 4. Tag that commit `vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself.
 
