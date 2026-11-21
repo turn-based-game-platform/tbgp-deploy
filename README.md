@@ -64,7 +64,9 @@ writes its images into `compose.yaml` by those digests — never by a tag looked
 
 The four services and both BFFs run as in production — `Production`, never `Development` — each with its environment
 file (`environment/`, mounted as `/run/secrets/environment.json`), from an unprivileged image with no capability and a
-read-only file system, on the internal network only, with 30 seconds to finish its work at a stop. They reach the
+read-only file system, on the internal network only, with 30 seconds to finish its work at a stop. Each image declares
+its own health check — the process asks its own `/ready` — so `docker compose up --wait` returns once every one is
+ready, and a BFF starts once the identity provider is. They reach the
 identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
 a browser and a service; they trust the edge alone for a client's address and scheme. The email provider's stub runs
 the Identity Service's own mappings as an image of that service. A process gets from its environment file and from
