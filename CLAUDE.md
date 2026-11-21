@@ -2,8 +2,8 @@
 
 ## Project Type
 The platform release: a Docker Compose definition of every service and piece of infrastructure, with its configuration,
-its local throwaway secrets and (later) the release pipeline. No code is built here — the services' images come from
-their own repositories' pipelines.
+its local throwaway secrets and the release check (the platform on its released images and the platform host's E2E
+suite). No service is built here — the services' images come from their own repositories' pipelines.
 
 ## Purpose
 - `compose.yaml` is what ships together: at a platform tag it pins every image by digest (the bill of materials).
@@ -24,7 +24,8 @@ config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeo
 config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
 environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
-scripts/pin-images.ps1               # pins each service's image by the digest its release reported
+scripts/pin-images.ps1               # pins each service's image by the digest its release reported, and the E2E suite
+.github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
 release-train.md                     # the versions of each platform release, its history, how a release is cut
 LICENSE                              # GNU AGPL v3, as every repository of the platform
 ```
@@ -42,7 +43,10 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   one line each — the Identity Service's names the email stub too); the script reads each service's newest release
   (`-Release` picks another) through `gh` and writes `<name>:<version>@<digest>` — the digest as the release reported
   it, never looked up by tag in the registry, where a tag can move. Every image of the platform's own ends up pinned, or
-  it writes nothing; `-WhatIf` shows the pins without writing.
+  it writes nothing; `-WhatIf` shows the pins without writing. It pins the E2E suite that checks the release the same
+  way: the full hash of the platform host's newest `main` commit (`-E2ERevision` picks another) as `E2E_REVISION` in
+  the release check's workflow — a release is checked by the suite of its time, and new tests reach the check only by a
+  commit here, whose push runs them on the current images.
 - **Memory:** every container has a `mem_limit`, measured on the E2E suite (the peak under it, never a restart); a
   server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
   and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
@@ -57,7 +61,9 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **The platform's version** is the release's: one line, `x-platform-version`, which both BFFs get as
   `Platform__Version` (in `compose.yaml`, not in an environment file — a server's overlay replaces those, and the
   version is no deployment's). It changes only when the owner cuts a platform release: with `release-train.md`, the
-  `CHANGELOG.md` section and the signed tag `vX.Y.Z` — no BFF is released for it.
+  `CHANGELOG.md` section and the signed tag `platform-vX.Y.Z` — no BFF is released for it. The cut puts the same tag
+  name, annotated, in every product repository: each service's and BFF's on its pinned release, the platform host's on
+  the pinned E2E commit.
 - **Credentials and secrets:** files, mounted as Compose secrets (`/run/secrets/…` or the path an image reads) — never
   an environment value on a command line or in the compose file. The one exception is Garage, which reads its key
   from its environment only: an environment file (`secrets/garage.env`, `env_file`). The local ones in `secrets/` are
@@ -99,8 +105,19 @@ Docker Desktop's engine down. Each .NET image declares its own health check — 
 asks its own `/ready` (the image has no shell for anything else) — so `--wait` returns once every container is ready,
 and a BFF starts once the identity provider is.
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
-`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`), the scenario matrix left out —
-the services in Production publish no API document.
+`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`, Seq `http://localhost:5342`).
+
+## The release check (CI)
+`.github/workflows/release-check.yml` runs on every push to `main` and by hand: on the runner it brings the platform up
+as `compose.yaml` pins it (`up --wait`), checks out the platform host at `E2E_REVISION`, builds its E2E suite (a black
+box — no project reference, packages of nuget.org) and runs it through the edge; on a failure it prints the containers'
+state and logs; it always ends with `down --volumes`. Both other repositories are private while the platform is
+closed: the images come from GHCR with the run's own token (`packages: read` — each image's package grants this
+repository read access in its settings), the host with a token of a GitHub App installed on the host alone with the
+right to read its contents (`actions/create-github-app-token`: the variable `HOST_READER_CLIENT_ID`, the secret
+`HOST_READER_KEY`; the token reads the host only and expires within the hour; once the repositories are public the App
+goes). The services' scenario matrix is not run here — in Production no process publishes an API document; the local
+stack runs it.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
 running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials
@@ -110,5 +127,6 @@ the release's alone — none outside a section, and the shared .NET environment 
 here or removed is added or removed in the AppHost too.
 
 ## Commits
-- Works directly on `main`. `type(scope): description`, single line, no body, no co-author. Scope = the area: `compose`,
-  `config`, `secrets`, `scripts`, `readme`, `claude`, `changelog`, `release`, `license`, `deps`, `ci`.
+- Works directly on `main`: every push runs the release check. `type(scope): description`, single line, no body, no
+  co-author. Scope = the area: `compose`, `config`, `secrets`, `scripts`, `workflows`, `readme`, `claude`, `changelog`,
+  `release`, `license`, `deps`.
