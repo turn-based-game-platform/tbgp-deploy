@@ -9,7 +9,7 @@
 
 | Component | Version | Where the version lives |
 |---|---|---|
-| **Platform** (the bundle) | **0.4.0** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `vX.Y.Z` of this repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
+| **Platform** (the bundle) | **0.4.0** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `platform-vX.Y.Z` of this repository, and the same tag in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
 | identity-service | **0.3.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` (0.4.0's tags stand on `develop`; from the first release here on, the main pipeline puts it on the merge commit in `main`) |
 | chat-service | **0.3.0** | same |
 | game-service | **0.4.0** | same |
@@ -50,10 +50,14 @@
    `CHANGELOG.md` with the version's section.
 2. In `compose.yaml`, pin each service's image by the digest its pipeline reported — `scripts/pin-images.ps1` reads
    each service's newest release tag, whose message names its images by digest (the Identity Service's the email
-   provider's stub too), and writes them; review its diff — and set `x-platform-version` to the new version: both BFFs
-   report it from there, and no BFF is released for it.
-3. Update the tables above (the current release and a history row) and this repository's `CHANGELOG.md` in one commit.
-4. Tag that commit `vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself.
+   provider's stub too), and writes them, and pins the E2E suite that checks the release by the platform host's commit;
+   review its diff — and set `x-platform-version` to the new version: both BFFs report it from there, and no BFF is
+   released for it. The release check must be green on that commit.
+3. Update the tables above (the current release and a history row, with the E2E suite's commit) and this repository's
+   `CHANGELOG.md` in one commit.
+4. Tag that commit `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself.
+   The same tag, annotated, marks the release in every product repository: each service's and BFF's on its pinned
+   release commit, the platform host's on the pinned E2E commit (not the libraries, not the contracts package).
 
 ## Services in the train (deployable product components)
 
@@ -67,7 +71,8 @@
 | Admin BFF | `tbgp-admin-bff` | `admin-bff` | Privileged gateway for the admin SPA |
 
 **Not part of the train:** `tbgp-platform-host` (the local .NET Aspire stack + the cross-service E2E tests —
-development only, no product version) and `platform-libs` (versioned on its own lockstep track).
+development only, no product version; the release pins the commit whose E2E suite checks it) and `platform-libs`
+(versioned on its own lockstep track).
 
 ## How to read live versions
 
