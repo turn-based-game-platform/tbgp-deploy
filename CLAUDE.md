@@ -32,9 +32,11 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 ## Conventions
 - **Images:** each pinned as `tag@sha256:digest`; the infrastructure's tag is the version the services' tests and the
   development stack run, and moves with them. Never `latest`. The services' and the email stub's images are GHCR's,
-  tagged `unreleased` until their first release fills in the version and the digest; until then `compose.local.yaml`
-  builds them (`tbgp-local/<name>:dev`) from the sibling repositories, the package token a BuildKit secret, each
-  naming `local` as its revision (`GET /version`: a working tree, not a commit).
+  each at the version and digest its release reported, and private while the repositories are: pulling them takes
+  `docker login ghcr.io` with a token that may read packages. `compose.local.yaml` builds them instead
+  (`tbgp-local/<name>:dev`) from the sibling repositories — a change of a service checked here before it is merged —
+  the package token a BuildKit secret, each naming `local` as its revision (`GET /version`: a working tree, not a
+  commit).
 - **A service's release is pinned by `scripts/pin-images.ps1`,** never by hand: a service's main pipeline puts the
   annotated tag `vX.Y.Z` on its release, its message naming every image it pushed by digest (`image <name>@<digest>`,
   one line each — the Identity Service's names the email stub too); the script reads each service's newest release
@@ -88,9 +90,13 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 ## Checking a change
 ```
 docker compose config --quiet
-NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
+docker compose up -d --wait                       # the released images (after docker login ghcr.io)
+NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait   # a service's change
 docker compose down --volumes
 ```
+Build the overlay's images one at a time (`docker compose … build <service>`): seven .NET builds at once can take
+Docker Desktop's engine down. The .NET images have no shell and so no health check: `--wait` takes a container that
+crashes and restarts for running — check that none restarted before the E2E run.
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
 `http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`), the scenario matrix left out —
 the services in Production publish no API document.
