@@ -39,9 +39,9 @@ service versions that ship together, cut as a tag of this repository.
   only, 30 seconds at a stop. They reach the identity provider by its public name, which leads to the edge inside the
   network, so a browser and a service see one issuer; they believe a client's address and scheme from the edge alone.
   The edge listens on port 80 inside the network as outside it. The email provider's stub is an image of the Identity
-  Service's mappings, its journal on this machine's port 5400. Until the services' first release their images carry no
-  tag, and `compose.local.yaml` builds them from their repositories beside this one; the E2E suite of the platform host
-  runs green through the edge. An environment file holds the very keys the development stack gives its process — the
+  Service's mappings, its journal on this machine's port 5400. `compose.local.yaml` builds their images from their
+  repositories beside this one instead, to check a change of a service here before it is merged; the E2E suite of the
+  platform host runs green through the edge. An environment file holds the very keys the development stack gives its process — the
   edge's trust (`ForwardedHeaders`) the one addition — which the platform host's tests check both ways.
 - **A memory limit on every container**, measured on the E2E suite through the edge — the services 256 MB, the
   Identity Service 384 (it re-encodes avatars), PostgreSQL 512, RabbitMQ 512, Redis 128, Garage 128, Seq 768, nginx 64
@@ -70,3 +70,7 @@ service versions that ship together, cut as a tag of this repository.
 - **An image `compose.local.yaml` builds names `local` as its revision** in its `GET /version`: it comes from a working
   tree, not from a commit. The build was given no revision and asked git, which its context lacks — a warning in the
   build's output (MSB3073) and no revision at all.
+- **The services' first releases are pinned:** identity 0.4.0 (and the email provider's stub at its version), chat
+  0.4.0, game 0.5.0, notification 0.5.0, user-bff 0.4.0, admin-bff 0.4.0 — each image by the digest its release tag
+  names. The platform now runs on them as it is; the images are private while their repositories are, so pulling them
+  takes `docker login ghcr.io` with a token that may read packages.
