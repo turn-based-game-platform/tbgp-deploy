@@ -2,6 +2,12 @@
 # released, or to check a change of a service in the platform's compose before it is merged:
 #   NUGET_TOKEN=<a token with read:packages> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
 # The token reaches only the restore step of each build, as a BuildKit secret: never a layer, never the image history.
+
+# What such an image names as its revision (GET /version): it is built from a working tree, which may hold changes no
+# commit has - not from a commit, as a release is. Given, the build does not ask git, which the build context lacks.
+x-local-revision: &local-revision
+  SOURCE_REVISION: local
+
 services:
   resend-stub:
     image: tbgp-local/resend-stub:dev
@@ -12,36 +18,42 @@ services:
     image: tbgp-local/identity-service:dev
     build:
       context: ../tbgp-identity-service
+      args: *local-revision
       secrets: [nuget_token]
 
   chat:
     image: tbgp-local/chat-service:dev
     build:
       context: ../tbgp-chat-service
+      args: *local-revision
       secrets: [nuget_token]
 
   game:
     image: tbgp-local/game-service:dev
     build:
       context: ../tbgp-game-service
+      args: *local-revision
       secrets: [nuget_token]
 
   notification:
     image: tbgp-local/notification-service:dev
     build:
       context: ../tbgp-notification-service
+      args: *local-revision
       secrets: [nuget_token]
 
   user-bff:
     image: tbgp-local/user-bff:dev
     build:
       context: ../tbgp-user-bff
+      args: *local-revision
       secrets: [nuget_token]
 
   admin-bff:
     image: tbgp-local/admin-bff:dev
     build:
       context: ../tbgp-admin-bff
+      args: *local-revision
       secrets: [nuget_token]
 
 secrets:
