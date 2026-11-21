@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mark-dark.svg">
+    <img alt="" src=".github/assets/mark-light.svg" width="96" height="96">
+  </picture>
+</p>
+
 # tbgp-deploy
 
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
