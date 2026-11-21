@@ -1,0 +1,88 @@
+name: Release Check
+
+# The platform as this commit pins it - every image by digest, in Production, through its edge - brought up on the
+# runner, and the platform host's E2E suite run against it at the host's commit pinned below. A push to main checks every
+# change of the release (an image, the compose file, its configuration, the suite's commit) before it is tagged.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read   # the services' images: each package in GHCR grants this repository read access
+
+env:
+  # The platform host's commit whose E2E suite checks this release - scripts/pin-images.ps1 pins it beside the images,
+  # so a release is always checked by the suite of its time.
+  E2E_REVISION: 9b8054aba04f9e7c6d04b7471b194ab3ef7312cf
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The host is private while the platform is closed. A GitHub App installed on it alone, with the right to read
+      # its contents, gives this run a token that reads the host only and expires within the hour.
+      - name: A token that reads the platform host
+        id: host-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HOST_READER_CLIENT_ID }}
+          private-key: ${{ secrets.HOST_READER_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: tbgp-platform-host
+          permission-contents: read
+
+      - name: Check out the E2E suite
+        uses: actions/checkout@v7
+        with:
+          repository: turn-based-game-platform/tbgp-platform-host
+          ref: ${{ env.E2E_REVISION }}
+          token: ${{ steps.host-token.outputs.token }}
+          persist-credentials: false
+          path: host
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # The suite references no project of the platform: it builds from the host alone, on packages of nuget.org.
+      - name: Build the E2E suite
+        run: dotnet build host/tests/Platform.E2E.Tests --configuration Release
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Every .NET image declares its own health check, so --wait returns once each process is ready.
+      - name: Start the platform
+        run: docker compose up -d --wait --wait-timeout 300
+
+      - name: Run the E2E suite through the edge
+        env:
+          E2E_USER_BFF: http://localhost
+          E2E_ADMIN_BFF: http://admin.localhost
+          E2E_IDENTITY: http://auth.localhost
+          E2E_RESEND_STUB: http://localhost:5400
+          E2E_SEQ: http://localhost:5342
+        run: dotnet test host/tests/Platform.E2E.Tests --no-build --configuration Release --logger "console;verbosity=normal"
+
+      - name: Show the containers and their logs
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --timestamps
+
+      - name: Stop the platform
+        if: always()
+        run: docker compose down --volumes
