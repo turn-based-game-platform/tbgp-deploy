@@ -4,7 +4,8 @@ The release of the Turn-Based Game Platform: what runs, in which versions, and h
 a tag of this repository; a server deploys a new tag by itself.
 
 > Being built. In place: the infrastructure, the edge, the services and both BFFs on their released images, the
-> platform's version. Next: this repository's own pipeline — the platform on the release's images and its E2E suite.
+> platform's version, the release check — the platform on its images and its E2E suite on every change. Next: the
+> server's deployment of a release.
 
 ## What is here
 
@@ -15,7 +16,8 @@ a tag of this repository; a server deploys a new tag by itself.
 | `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage, the edge (nginx) |
 | `environment/` | Each process's environment file for `localhost`: addresses, connection strings, throwaway secrets and keys |
 | `secrets/` | Throwaway credentials of the infrastructure, one file per secret ([what each is](secrets/README.md)) |
-| `scripts/pin-images.ps1` | Pins each service's image in `compose.yaml` by the digest its release reported |
+| `scripts/pin-images.ps1` | Pins each service's image in `compose.yaml` by the digest its release reported, and the E2E suite that checks the release by its commit |
+| `.github/workflows/release-check.yml` | The release check: the platform on the images `compose.yaml` pins, and the E2E suite through its edge |
 | [`release-train.md`](release-train.md) | The versions that ship together, the history of the platform's releases, how a release is cut |
 | `LICENSE` | GNU AGPL v3, as every repository of the platform |
 
@@ -47,8 +49,9 @@ in the stub's journal.
 
 ## Versions
 
-A platform release is the set of service versions that ship together: `compose.yaml` at a tag `vX.Y.Z` of this
-repository, every image pinned by digest. The platform's own version is one line of it, `x-platform-version`, which both
+A platform release is the set of service versions that ship together: `compose.yaml` at a tag `platform-vX.Y.Z` of this
+repository, every image pinned by digest. The same tag marks the release in every repository of the product: on each
+service's release and on the commit of the E2E suite that checked it. The platform's own version is one line of it, `x-platform-version`, which both
 BFFs report — the player app in its corner (`GET /api/platform/version`), the admin app in its systems overview
 (`GET /api/admin/systems`, beside every component's own version and readiness). It is cut here, with the tag, and no
 BFF is released for it; the development stack reports `local`. [`release-train.md`](release-train.md) lists the
@@ -59,6 +62,14 @@ naming the image by digest. `scripts/pin-images.ps1` (PowerShell and `gh`) reads
 writes its images into `compose.yaml` by those digests — never by a tag looked up in the registry, which can move;
 `-WhatIf` shows what it would pin. An image built here by `compose.local.yaml` names `local` as its revision in its
 `GET /version`: it comes from a working tree, not from a commit.
+
+## The release check
+
+Every push to `main` (and a run by hand) checks the release as it stands: the pipeline brings the platform up on the
+images `compose.yaml` pins, as a server runs it, and runs the platform host's E2E suite through the edge — players
+registering, chatting, playing, an admin acting, pushes and one trace across the broker. The suite is pinned by the
+commit of the host that holds it (`E2E_REVISION`, which `scripts/pin-images.ps1` writes), so a release is always
+checked by the suite of its time.
 
 ## The services
 
