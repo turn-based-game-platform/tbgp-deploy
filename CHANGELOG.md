@@ -63,3 +63,10 @@ service versions that ship together, cut as a tag of this repository.
   release is cut: the services released, their digests and the platform's version in `compose.yaml`, this file and the
   changelog in one commit, a signed tag `vX.Y.Z`.
 - **`LICENSE`** — GNU AGPL v3, as every repository of the platform.
+- **`scripts/pin-images.ps1`** pins a release's images: from each service's newest release tag (or the one asked for),
+  whose message names every image the service's pipeline pushed by digest, it writes each image into `compose.yaml` as
+  `<name>:<version>@<digest>` — the digest as the release reported it, not a tag looked up in the registry, which can
+  move. It writes nothing unless every image of the platform's own ends up pinned; `-WhatIf` shows the pins.
+- **An image `compose.local.yaml` builds names `local` as its revision** in its `GET /version`: it comes from a working
+  tree, not from a commit. The build was given no revision and asked git, which its context lacks — a warning in the
+  build's output (MSB3073) and no revision at all.
