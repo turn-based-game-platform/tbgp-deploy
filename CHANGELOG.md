@@ -70,7 +70,11 @@ service versions that ship together, cut as a tag of this repository.
 - **An image `compose.local.yaml` builds names `local` as its revision** in its `GET /version`: it comes from a working
   tree, not from a commit. The build was given no revision and asked git, which its context lacks — a warning in the
   build's output (MSB3073) and no revision at all.
-- **The services' first releases are pinned:** identity 0.4.0 (and the email provider's stub at its version), chat
-  0.4.0, game 0.5.0, notification 0.5.0, user-bff 0.4.0, admin-bff 0.4.0 — each image by the digest its release tag
-  names. The platform now runs on them as it is; the images are private while their repositories are, so pulling them
-  takes `docker login ghcr.io` with a token that may read packages.
+- **The services' releases are pinned:** identity 0.5.0 (and the email provider's stub at its version), chat 0.5.0,
+  game 0.6.0, notification 0.6.0, user-bff 0.5.0, admin-bff 0.5.0 — each image by the digest its release tag names. The
+  platform runs on them as it is; the images are private while their repositories are, so pulling them takes
+  `docker login ghcr.io` with a token that may read packages.
+- **Docker knows when a service is ready:** each service's image declares its own health check — the process run with
+  `--healthcheck` asks its own `/ready` — so `docker compose up --wait` returns once every container is ready, and both
+  BFFs start once the identity provider is healthy, not merely started. A service that crashes and restarts makes
+  `up --wait` fail, naming it; before, it was reported running.
