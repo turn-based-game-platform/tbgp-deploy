@@ -16,6 +16,7 @@ a tag of this repository; a server deploys a new tag by itself.
 | `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage, the edge (nginx) |
 | `environment/` | Each process's environment file for `localhost`: addresses, connection strings, throwaway secrets and keys |
 | `secrets/` | Throwaway credentials of the infrastructure, one file per secret ([what each is](secrets/README.md)) |
+| `scripts/pin-images.ps1` | Pins each service's image in `compose.yaml` by the digest its release reported |
 | [`release-train.md`](release-train.md) | The versions that ship together, the history of the platform's releases, how a release is cut |
 | `LICENSE` | GNU AGPL v3, as every repository of the platform |
 
@@ -49,6 +50,12 @@ BFFs report — the player app in its corner (`GET /api/platform/version`), the 
 (`GET /api/admin/systems`, beside every component's own version and readiness). It is cut here, with the tag, and no
 BFF is released for it; the development stack reports `local`. [`release-train.md`](release-train.md) lists the
 versions of each release and how one is cut.
+
+A service is released by its own repository: a merge to its `main` pushes its image to GHCR and tags the release,
+naming the image by digest. `scripts/pin-images.ps1` (PowerShell and `gh`) reads each service's newest release and
+writes its images into `compose.yaml` by those digests — never by a tag looked up in the registry, which can move;
+`-WhatIf` shows what it would pin. An image built here by `compose.local.yaml` names `local` as its revision in its
+`GET /version`: it comes from a working tree, not from a commit.
 
 ## The services
 
