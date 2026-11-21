@@ -3,9 +3,8 @@
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
 a tag of this repository; a server deploys a new tag by itself.
 
-> Being built. In place: the infrastructure, the edge, the services and both BFFs, the platform's version. Next: the
-> release pipeline — until the services' first release their images carry no tag here, and the platform runs on images
-> built from their repositories (below).
+> Being built. In place: the infrastructure, the edge, the services and both BFFs on their released images, the
+> platform's version. Next: this repository's own pipeline — the platform on the release's images and its E2E suite.
 
 ## What is here
 
@@ -28,8 +27,12 @@ Docker with Compose v2. Nothing else: no SDK.
 docker compose up -d --wait
 ```
 
-Until the services are released, their images are built from their repositories, checked out beside this one, with a
-token that may read the platform's packages (`read:packages`), which reaches only the restore step of each build:
+The services' images live in GHCR and are private while their repositories are: `docker login ghcr.io` first, with a
+token that may read packages (`read:packages`).
+
+To check a change of a service before it is merged, its image is built from its repository, checked out beside this
+one, with a token that may read the platform's packages (`read:packages`), which reaches only the restore step of each
+build:
 
 ```
 NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
