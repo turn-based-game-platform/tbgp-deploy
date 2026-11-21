@@ -61,7 +61,8 @@ service versions that ship together, cut as a tag of this repository.
   of its own merges in again — a merge replaces a service's environment whole.
 - **`release-train.md`** — the versions each platform release ships, the history of the releases since 0.1.0 and how a
   release is cut: the services released, their digests and the platform's version in `compose.yaml`, this file and the
-  changelog in one commit, a signed tag `vX.Y.Z`.
+  changelog in one commit, a signed tag `platform-vX.Y.Z` — the same tag name, annotated, marking the release in every
+  product repository.
 - **`LICENSE`** — GNU AGPL v3, as every repository of the platform.
 - **`scripts/pin-images.ps1`** pins a release's images: from each service's newest release tag (or the one asked for),
   whose message names every image the service's pipeline pushed by digest, it writes each image into `compose.yaml` as
@@ -78,3 +79,10 @@ service versions that ship together, cut as a tag of this repository.
   `--healthcheck` asks its own `/ready` — so `docker compose up --wait` returns once every container is ready, and both
   BFFs start once the identity provider is healthy, not merely started. A service that crashes and restarts makes
   `up --wait` fail, naming it; before, it was reported running.
+- **The release checks itself** (`.github/workflows/release-check.yml`): every push to `main`, and a run by hand,
+  brings the platform up on the runner on the images `compose.yaml` pins and runs the platform host's E2E suite through
+  the edge; a failure prints the containers' state and logs. The images come from GHCR with the run's own token, the
+  host with an hour's token of a GitHub App that may read it alone.
+- **The E2E suite is pinned with the release:** `scripts/pin-images.ps1` writes the platform host's commit whose suite
+  checks the release (`E2E_REVISION`, its newest `main` by default), beside the images — a release is checked by the
+  suite of its time, and new tests reach the check by a commit here.
