@@ -1,7 +1,8 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  Pins the images of the services' releases in compose.yaml, each by the digest its release reported.
+  Pins what the release runs and what checks it: the services' images in compose.yaml, each by the digest its release
+  reported, and the commit of the platform host's E2E suite in the release check's workflow.
 
 .DESCRIPTION
   A service's main pipeline releases it under the annotated tag vX.Y.Z on the merge commit, and the tag's message names
@@ -10,14 +11,22 @@
   -Release names - and writes each image it names into compose.yaml as <name>:<version>@<digest>: the digest as the
   release reported it, never looked up by tag in the registry, where a tag can be moved. Every image of the platform's
   own must end up pinned, or nothing is written.
-  It changes only the image lines; review the diff and commit it with the platform release.
-  Needs gh, logged in with access to the services' repositories.
+  The E2E suite is pinned the same way, by a commit, never a branch or a tag: the newest commit of the platform host's
+  main branch - or the one -E2ERevision names - written in full as E2E_REVISION of the release check's workflow.
+  It changes only those lines; review the diff and commit it - a push to main runs the release check on it.
+  Needs gh, logged in with access to the services' and the platform host's repositories.
 
 .PARAMETER Release
   The release to pin for a service instead of its newest, e.g. @{ 'tbgp-chat-service' = '0.4.0' }.
 
+.PARAMETER E2ERevision
+  The platform host's commit (a hash, or a ref the host resolves) to pin instead of its main branch's newest.
+
 .PARAMETER ComposeFile
   The compose file to change: this repository's compose.yaml by default.
+
+.PARAMETER WorkflowFile
+  The release check's workflow to change: this repository's .github/workflows/release-check.yml by default.
 
 .EXAMPLE
   .\scripts\pin-images.ps1 -WhatIf
@@ -29,7 +38,9 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [hashtable] $Release = @{},
-    [string] $ComposeFile = (Join-Path $PSScriptRoot '..\compose.yaml')
+    [string] $E2ERevision = 'main',
+    [string] $ComposeFile = (Join-Path $PSScriptRoot '..\compose.yaml'),
+    [string] $WorkflowFile = (Join-Path $PSScriptRoot '..\.github\workflows\release-check.yml')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -106,11 +117,28 @@ if ($unpinned.Count -gt 0) { throw "no release names these images: $($unpinned -
 
 $pins | Format-Table Service, Version, Name, Digest -AutoSize | Out-String | Write-Host
 
-if ($text -eq $original) {
-    Write-Host "$composePath pins these already."
+# The E2E suite: the full hash of the commit the host resolves, never a ref, which moves.
+$e2eCommit = "$(Invoke-Gh api "repos/$org/tbgp-platform-host/commits/$E2ERevision" --jq '.sha')".Trim()
+if ($e2eCommit -notmatch '^[0-9a-f]{40}$') { throw "tbgp-platform-host resolved $E2ERevision to no commit: '$e2eCommit'" }
+$workflowPath = (Resolve-Path $WorkflowFile).Path
+$workflowOriginal = [IO.File]::ReadAllText($workflowPath)
+$revisionPattern = '(?m)^([ \t]*E2E_REVISION:[ \t]*)\S*[ \t]*$'
+$count = [regex]::Matches($workflowOriginal, $revisionPattern).Count
+if ($count -ne 1) { throw "$(Split-Path $workflowPath -Leaf) names E2E_REVISION on $count lines, not one" }
+$workflow = [regex]::Replace($workflowOriginal, $revisionPattern, '${1}' + $e2eCommit)
+Write-Host "E2E suite: tbgp-platform-host@$e2eCommit ($E2ERevision)"
+
+$changes = @(@(
+        @{ Path = $composePath; Text = $text; Original = $original; What = 'pin the images above' },
+        @{ Path = $workflowPath; Text = $workflow; Original = $workflowOriginal; What = "pin the E2E suite at $e2eCommit" }
+    ) | Where-Object { $_.Text -ne $_.Original })
+if ($changes.Count -eq 0) {
+    Write-Host 'The release pins these already.'
     return
 }
-if ($PSCmdlet.ShouldProcess($composePath, 'pin the images above')) {
-    [IO.File]::WriteAllText($composePath, $text, [Text.UTF8Encoding]::new($false))
-    Write-Host "Pinned in $composePath - review the diff."
+foreach ($change in $changes) {
+    if ($PSCmdlet.ShouldProcess($change.Path, $change.What)) {
+        [IO.File]::WriteAllText($change.Path, $change.Text, [Text.UTF8Encoding]::new($false))
+        Write-Host "Pinned in $($change.Path) - review the diff."
+    }
 }
