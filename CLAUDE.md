@@ -95,8 +95,9 @@ NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d -
 docker compose down --volumes
 ```
 Build the overlay's images one at a time (`docker compose … build <service>`): seven .NET builds at once can take
-Docker Desktop's engine down. The .NET images have no shell and so no health check: `--wait` takes a container that
-crashes and restarts for running — check that none restarted before the E2E run.
+Docker Desktop's engine down. Each .NET image declares its own health check — the process run with `--healthcheck`
+asks its own `/ready` (the image has no shell for anything else) — so `--wait` returns once every container is ready,
+and a BFF starts once the identity provider is.
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
 `http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`), the scenario matrix left out —
 the services in Production publish no API document.
