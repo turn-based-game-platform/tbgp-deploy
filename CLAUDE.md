@@ -24,6 +24,7 @@ config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeo
 config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
 environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
+scripts/pin-images.ps1               # pins each service's image by the digest its release reported
 release-train.md                     # the versions of each platform release, its history, how a release is cut
 LICENSE                              # GNU AGPL v3, as every repository of the platform
 ```
@@ -32,7 +33,14 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **Images:** each pinned as `tag@sha256:digest`; the infrastructure's tag is the version the services' tests and the
   development stack run, and moves with them. Never `latest`. The services' and the email stub's images are GHCR's,
   tagged `unreleased` until their first release fills in the version and the digest; until then `compose.local.yaml`
-  builds them (`tbgp-local/<name>:dev`) from the sibling repositories, the package token a BuildKit secret.
+  builds them (`tbgp-local/<name>:dev`) from the sibling repositories, the package token a BuildKit secret, each
+  naming `local` as its revision (`GET /version`: a working tree, not a commit).
+- **A service's release is pinned by `scripts/pin-images.ps1`,** never by hand: a service's main pipeline puts the
+  annotated tag `vX.Y.Z` on its release, its message naming every image it pushed by digest (`image <name>@<digest>`,
+  one line each — the Identity Service's names the email stub too); the script reads each service's newest release
+  (`-Release` picks another) through `gh` and writes `<name>:<version>@<digest>` — the digest as the release reported
+  it, never looked up by tag in the registry, where a tag can move. Every image of the platform's own ends up pinned, or
+  it writes nothing; `-WhatIf` shows the pins without writing.
 - **Memory:** every container has a `mem_limit`, measured on the E2E suite (the peak under it, never a restart); a
   server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
   and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
@@ -73,7 +81,8 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   access log writes the path alone, the error log only the critical.
 - **Shutdown:** PostgreSQL by `SIGINT` (a fast shutdown) with 60 s; a container that must finish its work gets its own
   `stop_grace_period`.
-- **Line endings:** LF everywhere (`.gitattributes`) — Docker mounts the working tree's files as they are.
+- **Line endings:** LF everywhere (`.gitattributes`) — Docker mounts the working tree's files as they are; a
+  PowerShell script, which runs on Windows, keeps CRLF.
 - **Never in this repository:** a domain, a server's address, the brand, a real secret.
 
 ## Checking a change
@@ -95,4 +104,4 @@ here or removed is added or removed in the AppHost too.
 
 ## Commits
 - Works directly on `main`. `type(scope): description`, single line, no body, no co-author. Scope = the area: `compose`,
-  `config`, `secrets`, `readme`, `claude`, `changelog`, `release`, `license`, `deps`, `ci`.
+  `config`, `secrets`, `scripts`, `readme`, `claude`, `changelog`, `release`, `license`, `deps`, `ci`.
