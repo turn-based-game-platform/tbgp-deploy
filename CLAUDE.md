@@ -108,7 +108,8 @@ Then the E2E suite of the platform host through the edge (its `E2E_*` addresses:
 `http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`, Seq `http://localhost:5342`).
 
 ## The release check (CI)
-`.github/workflows/release-check.yml` runs on every push to `main` and by hand: on the runner it brings the platform up
+`.github/workflows/release-check.yml` runs on every pull request to `main` (a change of the documents alone —
+`*.md`, `.github/assets/`, `LICENSE` — runs nothing) and by hand: on the runner it brings the platform up
 as `compose.yaml` pins it (`up --wait`), checks out the platform host at `E2E_REVISION`, builds its E2E suite (a black
 box — no project reference, packages of nuget.org) and runs it through the edge; on a failure it prints the containers'
 state and logs; it always ends with `down --volumes`. Both other repositories are private while the platform is
@@ -127,6 +128,7 @@ the release's alone — none outside a section, and the shared .NET environment 
 here or removed is added or removed in the AppHost too.
 
 ## Commits
-- Works directly on `main`: every push runs the release check. `type(scope): description`, single line, no body, no
-  co-author. Scope = the area: `compose`, `config`, `secrets`, `scripts`, `workflows`, `readme`, `claude`, `changelog`,
+- Works by a branch and a pull request to `main`: the release check runs on the pull request, and the owner merges it
+  green (the check cannot be made required while the repository is private on the free plan). `type(scope):
+  description`, single line, no body, no co-author. Scope = the area: `compose`, `config`, `secrets`, `scripts`, `workflows`, `readme`, `claude`, `changelog`,
   `release`, `license`, `deps`.
