@@ -1,17 +1,23 @@
 name: Release Check
 
 # The platform as this commit pins it - every image by digest, in Production, through its edge - brought up on the
-# runner, and the platform host's E2E suite run against it at the host's commit pinned below. A push to main checks every
-# change of the release (an image, the compose file, its configuration, the suite's commit) before it is tagged.
+# runner, and the platform host's E2E suite run against it at the host's commit pinned below. A change of the release
+# (an image, the compose file, its configuration, the suite's commit) reaches main by a pull request, checked here before
+# it is merged; a change of the documents alone runs nothing. Any commit can be checked by hand.
 
 on:
-  push:
+  pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/assets/**'
+      - 'LICENSE'
   workflow_dispatch:
 
+# A newer push to the same pull request replaces the run of the older one.
 concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
