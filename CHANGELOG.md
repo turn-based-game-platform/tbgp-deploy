@@ -79,8 +79,8 @@ service versions that ship together, cut as a tag of this repository.
   `--healthcheck` asks its own `/ready` — so `docker compose up --wait` returns once every container is ready, and both
   BFFs start once the identity provider is healthy, not merely started. A service that crashes and restarts makes
   `up --wait` fail, naming it; before, it was reported running.
-- **The release checks itself** (`.github/workflows/release-check.yml`): every push to `main`, and a run by hand,
-  brings the platform up on the runner on the images `compose.yaml` pins and runs the platform host's E2E suite through
+- **The release checks itself** (`.github/workflows/release-check.yml`): every pull request to `main` — a change of the
+  documents alone runs nothing — and a run by hand bring the platform up on the runner on the images `compose.yaml` pins and runs the platform host's E2E suite through
   the edge; a failure prints the containers' state and logs. The images come from GHCR with the run's own token, the
   host with an hour's token of a GitHub App that may read it alone.
 - **The E2E suite is pinned with the release:** `scripts/pin-images.ps1` writes the platform host's commit whose suite
