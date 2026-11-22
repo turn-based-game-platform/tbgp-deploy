@@ -86,3 +86,10 @@ service versions that ship together, cut as a tag of this repository.
 - **The E2E suite is pinned with the release:** `scripts/pin-images.ps1` writes the platform host's commit whose suite
   checks the release (`E2E_REVISION`, its newest `main` by default), beside the images — a release is checked by the
   suite of its time, and new tests reach the check by a commit here.
+
+### Fixed
+
+- **A server's overlay can leave the email provider's stub out:** the Identity Service waited for the stub as a
+  dependency that had to exist, so an overlay switching the stub off by a profile made the whole project invalid
+  (`depends on undefined service`). The dependency is no longer required — waited for where the stub runs, skipped
+  where it does not.

@@ -243,7 +243,8 @@ services:
       redis: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
       storage: {condition: service_healthy}
-      resend-stub: {condition: service_healthy}
+      # Waited for where it runs; a server's overlay leaves it out (the real provider there), and so does not wait.
+      resend-stub: {condition: service_healthy, required: false}
       seq: {condition: service_started}
 
   chat:
