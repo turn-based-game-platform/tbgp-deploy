@@ -72,7 +72,8 @@ writes its images into `compose.yaml` by those digests — never by a tag looked
 
 ## The release check
 
-Every push to `main` (and a run by hand) checks the release as it stands: the pipeline brings the platform up on the
+Every change of the release reaches `main` by a pull request, checked before it is merged (a change of the documents
+alone runs nothing; any commit can be checked by hand): the pipeline brings the platform up on the
 images `compose.yaml` pins, as a server runs it, and runs the platform host's E2E suite through the edge — players
 registering, chatting, playing, an admin acting, pushes and one trace across the broker. The suite is pinned by the
 commit of the host that holds it (`E2E_REVISION`, which `scripts/pin-images.ps1` writes), so a release is always
