@@ -1,0 +1,8 @@
+# gitleaks: its own rules, with one exception - the throwaway credentials and keys of localhost, committed on purpose so
+# a fresh clone runs (secrets/README.md, environment/). A real secret never enters this repository.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The throwaway local credentials and keys of localhost"
+paths = ['''^secrets/''', '''^environment/''']

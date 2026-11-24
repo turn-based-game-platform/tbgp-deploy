@@ -27,6 +27,7 @@ secrets/                             # throwaway local credentials, one file per
 scripts/pin-images.ps1               # pins each service's image by the digest its release reported, and the E2E suite
 .github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
 release-train.md                     # the versions of each platform release, its history, how a release is cut
+.gitleaks.toml                       # the secret scanner: its own rules, the throwaway local credentials left out by path
 LICENSE                              # GNU AGPL v3, as every repository of the platform
 ```
 
