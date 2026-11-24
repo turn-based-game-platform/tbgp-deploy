@@ -7,11 +7,34 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Added
+
+- **A release page on GitHub for every platform release** (`.github/workflows/release.yml`, `scripts/release-notes.ps1`):
+  at a new tag, the release's section of this changelog — its head in plain words —, what ships together (each
+  component linked to its own release), what checked it and how to run it, then everything in the release. It is made
+  of this repository's files at the tag alone, and stops rather than publish a page with a hole in it.
+
+### Changed
+
+- **The 0.4.1 section opens with what is new in plain words**, for its release page; what it records is unchanged.
+
 ## [0.4.1] - 2026-11-24
 
-The delivery: the first platform release a server deploys by itself — this repository's signed tag, the images pinned
-by digest, checked by the platform host's E2E suite at `9b8054a`. Identity 0.5.0, chat 0.5.0, game 0.6.0, notification
-0.6.0, user-bff 0.5.0, admin-bff 0.5.0; libraries 1.27.0, contracts 1.1.0.
+**The delivery: the platform runs from its released images, on any machine with Docker.**
+
+- **One command brings it all up** — the four services, both gateways, the database, the cache, the message broker,
+  the object storage, the log viewer and the edge proxy: `docker compose up`, no SDK, no setup.
+- **Every piece is a released image, pinned by its digest:** what was checked is exactly what runs, on a reviewer's
+  machine and on a server alike.
+- **A server deploys a new release by itself** — only a release tag signed by the owner's key, every service checked to
+  answer with its version, the release before brought back if a check fails.
+- **Every change of the release is checked end to end before it is merged:** the platform on its images, players
+  registering, chatting and playing through the edge.
+- **Built to run in production:** every container with a memory limit; every service with a health check, without
+  privileges, on a read-only file system; the platform on a network with no route out of the machine.
+
+Identity 0.5.0, chat 0.5.0, game 0.6.0, notification 0.6.0, user-bff 0.5.0, admin-bff 0.5.0; libraries 1.27.0,
+contracts 1.1.0; checked by the platform host's E2E suite at `9b8054a`.
 
 ### Added
 

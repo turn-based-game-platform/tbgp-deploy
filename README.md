@@ -11,8 +11,8 @@ The release of the Turn-Based Game Platform: what runs, in which versions, and h
 a tag of this repository; a server deploys a new tag by itself.
 
 > Being built. In place: the infrastructure, the edge, the services and both BFFs on their released images, the
-> platform's version, the release check — the platform on its images and its E2E suite on every change. Next: the
-> server's deployment of a release.
+> platform's version, the release check — the platform on its images and its E2E suite on every change —, a server
+> deploying a signed release by itself, and a release page for each release.
 
 ## What is here
 
@@ -25,6 +25,7 @@ a tag of this repository; a server deploys a new tag by itself.
 | `secrets/` | Throwaway credentials of the infrastructure, one file per secret ([what each is](secrets/README.md)) |
 | `scripts/pin-images.ps1` | Pins each service's image in `compose.yaml` by the digest its release reported, and the E2E suite that checks the release by its commit |
 | `.github/workflows/release-check.yml` | The release check: the platform on the images `compose.yaml` pins, and the E2E suite through its edge |
+| `scripts/release-notes.ps1`, `.github/workflows/release.yml` | A release's page on GitHub, published at its tag: what is new, what ships together, what checked it, how to run it |
 | [`release-train.md`](release-train.md) | The versions that ship together, the history of the platform's releases, how a release is cut |
 | `LICENSE` | GNU AGPL v3, as every repository of the platform |
 

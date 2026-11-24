@@ -25,7 +25,9 @@ config/nginx/templates/              # its hosts and their paths; the host names
 environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 scripts/pin-images.ps1               # pins each service's image by the digest its release reported, and the E2E suite
+scripts/release-notes.ps1            # a platform release's page, made of this repository's files at its tag
 .github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
+.github/workflows/release.yml        # a new signed tag gets its release page on GitHub
 release-train.md                     # the versions of each platform release, its history, how a release is cut
 .gitleaks.toml                       # the secret scanner: its own rules, the throwaway local credentials left out by path
 LICENSE                              # GNU AGPL v3, as every repository of the platform
@@ -64,7 +66,11 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   version is no deployment's). It changes only when the owner cuts a platform release: with `release-train.md`, the
   `CHANGELOG.md` section and the signed tag `platform-vX.Y.Z` — no BFF is released for it. The cut puts the same tag
   name, annotated, in every product repository: each service's and BFF's on its pinned release, the platform host's on
-  the pinned E2E commit.
+  the pinned E2E commit. The tag's push publishes the release's page (`release.yml`, `scripts/release-notes.ps1`): the
+  section's head — the text before its first subsection — is the page's head, so it says what is new in plain words for
+  a person; then what ships together, each component linked to its own release, what checked it, how to run it, and the
+  section's subsections folded. The page names nothing outside the public product: no private repository, server,
+  domain, brand or document of the owner's — a mechanism is told in general words.
 - **Credentials and secrets:** files, mounted as Compose secrets (`/run/secrets/…` or the path an image reads) — never
   an environment value on a command line or in the compose file. The one exception is Garage, which reads its key
   from its environment only: an environment file (`secrets/garage.env`, `env_file`). The local ones in `secrets/` are
