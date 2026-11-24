@@ -39,17 +39,20 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "$path is not at $ref" }
         return $lines
     }
+    # The first line from $from on that starts with $prefix, or the count of the lines when none does.
+    function Find-Line([string[]]$lines, [int]$from, [string]$prefix) {
+        for ($i = $from; $i -lt $lines.Count; $i++) { if ($lines[$i].StartsWith($prefix)) { return $i } }
+        return $lines.Count
+    }
 
     # The release's section of the changelog: its head (before the first subsection) and the rest.
     [string[]]$changelog = Get-FileAt $ChangelogRef 'CHANGELOG.md'
-    $start = [Array]::FindIndex($changelog, [Predicate[string]] { param($l) $l.StartsWith("## [$version]") })
-    if ($start -lt 0) { throw "CHANGELOG.md at $ChangelogRef has no section for $version" }
-    $end = [Array]::FindIndex($changelog, $start + 1, [Predicate[string]] { param($l) $l.StartsWith('## [') })
-    if ($end -lt 0) { $end = $changelog.Count }
+    $start = Find-Line $changelog 0 "## [$version]"
+    if ($start -eq $changelog.Count) { throw "CHANGELOG.md at $ChangelogRef has no section for $version" }
+    $end = Find-Line $changelog ($start + 1) '## ['
     if ($end -le $start + 1) { throw "the section for $version in CHANGELOG.md is empty" }
     [string[]]$section = $changelog[($start + 1)..($end - 1)]
-    $firstSubsection = [Array]::FindIndex($section, [Predicate[string]] { param($l) $l.StartsWith('### ') })
-    if ($firstSubsection -lt 0) { $firstSubsection = $section.Count }
+    $firstSubsection = Find-Line $section 0 '### '
     $head = (@($section | Select-Object -First $firstSubsection) -join "`n").Trim()
     $rest = (@($section | Select-Object -Skip $firstSubsection) -join "`n").Trim()
     if (-not $head) { throw "the section for $version in CHANGELOG.md has no text before its first subsection" }
@@ -74,9 +77,9 @@ try {
 
     # The libraries and the contracts, as the release train names them for this release.
     [string[]]$train = Get-FileAt $Tag 'release-train.md'
-    $current = [Array]::FindIndex($train, [Predicate[string]] { param($l) $l.StartsWith('## Current release') })
-    $next = [Array]::FindIndex($train, $current + 1, [Predicate[string]] { param($l) $l.StartsWith('## ') })
-    if ($current -lt 0 -or $next -lt 0) { throw "release-train.md at $Tag has no current release" }
+    $current = Find-Line $train 0 '## Current release'
+    if ($current -eq $train.Count) { throw "release-train.md at $Tag has no current release" }
+    $next = Find-Line $train ($current + 1) '## '
     function Get-TrainVersion([string]$name) {
         $row = $train[$current..$next] | Where-Object { $_.StartsWith('|') -and $_.Contains($name) } | Select-Object -First 1
         if ($row -notmatch '\*\*(\d+\.\d+\.\d+)\*\*') { throw "release-train.md at $Tag names no version of $name" }

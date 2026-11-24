@@ -23,5 +23,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          pwsh -NoProfile -File scripts/release-notes.ps1 -Tag "$TAG" -OutFile "$RUNNER_TEMP/release-notes.md"
-          gh release create "$TAG" --verify-tag --title "Platform ${TAG#platform-v}" --notes-file "$RUNNER_TEMP/release-notes.md"
+          notes="$RUNNER_TEMP/release-notes.md"
+          pwsh -NoProfile -File scripts/release-notes.ps1 -Tag "$TAG" -OutFile "$notes"
+          gh release create "$TAG" --verify-tag --title "Platform ${TAG#platform-v}" --notes-file "$notes"

@@ -64,9 +64,10 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **The platform's version** is the release's: one line, `x-platform-version`, which both BFFs get as
   `Platform__Version` (in `compose.yaml`, not in an environment file — a server's overlay replaces those, and the
   version is no deployment's). It changes only when the owner cuts a platform release: with `release-train.md`, the
-  `CHANGELOG.md` section and the signed tag `platform-vX.Y.Z` — no BFF is released for it. The cut puts the same tag
-  name, annotated, in every product repository: each service's and BFF's on its pinned release, the platform host's on
-  the pinned E2E commit. The tag's push publishes the release's page (`release.yml`, `scripts/release-notes.ps1`): the
+  `CHANGELOG.md` section and the signed tag `platform-vX.Y.Z` — no BFF is released for it. The cut puts the same tag,
+  signed by the same key, in every product repository: each service's and BFF's on its pinned release, the platform
+  host's on the pinned E2E commit — one run of the owner's cut script, outside this repository, the key never leaving
+  the owner's machine. The tag's push publishes the release's page (`release.yml`, `scripts/release-notes.ps1`): the
   section's head — the text before its first subsection — is the page's head, so it says what is new in plain words for
   a person; then what ships together, each component linked to its own release, what checked it, how to run it, and the
   section's subsections folded. The page names nothing outside the public product: no private repository, server,
