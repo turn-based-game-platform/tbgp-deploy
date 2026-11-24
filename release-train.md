@@ -9,7 +9,7 @@
 
 | Component | Version | Where the version lives |
 |---|---|---|
-| **Platform** (the bundle) | **0.4.1** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the signed tag `platform-vX.Y.Z` of this repository, and the same tag, annotated, in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
+| **Platform** (the bundle) | **0.4.1** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `platform-vX.Y.Z`, signed by the owner's key, in this repository and in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
 | identity-service | **0.5.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` on the merge commit in `main`, naming the image digest (the main pipeline puts it) |
 | chat-service | **0.5.0** | same |
 | game-service | **0.6.0** | same |
@@ -59,8 +59,12 @@
 4. Tag that commit `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself;
    its push publishes the release's page (`.github/workflows/release.yml`), whose head is the head of the changelog's
    section — so that head says what is new in plain words.
-   The same tag, annotated, marks the release in every product repository: each service's and BFF's on its pinned
-   release commit, the platform host's on the pinned E2E commit (not the libraries, not the contracts package).
+   The same tag, signed by the same key, marks the release in every product repository: each service's and BFF's on
+   its pinned release commit, the platform host's on the pinned E2E commit (not the libraries, not the contracts
+   package). One run of the owner's cut script puts them all, the key never leaving the owner's machine: it reads where
+   each tag goes from the release itself — the digests `compose.yaml` pins, which the service's own version tag must
+   name, and the E2E commit the release check pins — shows the plan first, and pushes this repository's tag last; a
+   second run changes nothing.
 
 ## Services in the train (deployable product components)
 
