@@ -7,6 +7,12 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-24
+
+The delivery: the first platform release a server deploys by itself — this repository's signed tag, the images pinned
+by digest, checked by the platform host's E2E suite at `9b8054a`. Identity 0.5.0, chat 0.5.0, game 0.6.0, notification
+0.6.0, user-bff 0.5.0, admin-bff 0.5.0; libraries 1.27.0, contracts 1.1.0.
+
 ### Added
 
 - **The platform's infrastructure in `compose.yaml`**, each image pinned by tag and digest — the versions the services'
@@ -54,7 +60,7 @@ service versions that ship together, cut as a tag of this repository.
   but what this repository's files say: the edge itself and the email provider's stub, whose mappings call nowhere.
   Seq, whose own settings could call out (its update checks and reports — off by default, which the platform host's E2E
   suite reads), stays on the internal network alone, and the edge publishes its viewer.
-- **The platform's version lives here** — one line of `compose.yaml`, `x-platform-version` (0.4.0, the last cut), which
+- **The platform's version lives here** — one line of `compose.yaml`, `x-platform-version` (0.4.1, this release), which
   both BFFs get as `Platform__Version` and report: the player app in its corner, the admin app in its systems overview.
   It is the release's, not a BFF's: it is cut with this repository's tag, and no BFF is released for it any more. What
   every .NET process shares (Production, two processors) is an anchor of its own, which a service that sets variables
@@ -64,6 +70,8 @@ service versions that ship together, cut as a tag of this repository.
   changelog in one commit, a signed tag `platform-vX.Y.Z` — the same tag name, annotated, marking the release in every
   product repository.
 - **`LICENSE`** — GNU AGPL v3, as every repository of the platform.
+- **`.gitleaks.toml`** — the secret scanner's own rules, with the throwaway credentials and keys of localhost
+  (`secrets/`, `environment/`) left out by path: they are committed on purpose, and nothing else is let through.
 - **`scripts/pin-images.ps1`** pins a release's images: from each service's newest release tag (or the one asked for),
   whose message names every image the service's pipeline pushed by digest, it writes each image into `compose.yaml` as
   `<name>:<version>@<digest>` — the digest as the release reported it, not a tag looked up in the registry, which can

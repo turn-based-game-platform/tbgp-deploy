@@ -5,24 +5,25 @@
 > this file records the versions and their history. The **live** versions are each process's `GET /version`, gathered
 > by the admin BFF at `GET /api/admin/systems`.
 
-## Current release — platform 0.4.0 (2026-11-09)
+## Current release — platform 0.4.1 (2026-11-24)
 
 | Component | Version | Where the version lives |
 |---|---|---|
-| **Platform** (the bundle) | **0.4.0** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `platform-vX.Y.Z` of this repository, and the same tag in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
-| identity-service | **0.3.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` (0.4.0's tags stand on `develop`; from the first release here on, the main pipeline puts it on the merge commit in `main`) |
-| chat-service | **0.3.0** | same |
-| game-service | **0.4.0** | same |
-| notification-service | **0.4.0** | same |
-| user-bff | **0.3.0** | same |
-| admin-bff | **0.3.0** | same |
-| **Platform.Shared.\*** libraries | **1.23.0** | the git tag `v1.23.0` in `platform-libs` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
+| **Platform** (the bundle) | **0.4.1** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the signed tag `platform-vX.Y.Z` of this repository, and the same tag, annotated, in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
+| identity-service | **0.5.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` on the merge commit in `main`, naming the image digest (the main pipeline puts it) |
+| chat-service | **0.5.0** | same |
+| game-service | **0.6.0** | same |
+| notification-service | **0.6.0** | same |
+| user-bff | **0.5.0** | same |
+| admin-bff | **0.5.0** | same |
+| **Platform.Shared.\*** libraries | **1.27.0** | the git tag `v1.27.0` in `platform-libs` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
 | **TurnBasedGame.Contracts** | **1.1.0** | the git tag `v1.1.0` in `tbgp-contracts` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
 
 ## Release history
 
 | Platform | Date | Composition | Highlights | Tag |
 |---|---|---|---|---|
+| **0.4.1** | 2026-11-24 | identity 0.5.0 · chat 0.5.0 · game 0.6.0 · notification 0.6.0 · user-bff 0.5.0 · admin-bff 0.5.0 · libs 1.27.0 · contracts 1.1.0; E2E suite — host `9b8054a` | The delivery: every service an image released by its `main`, pinned here by digest; the platform in Compose with its edge, in Production, every container with a memory limit and a health check; each process's environment file; Garage for the object storage, the avatars re-encoded; the email provider's stub as an image; the release checked on every pull request — the platform on its images and the E2E suite through the edge. The first release a server deploys by itself. | `platform-v0.4.1` (signed) |
 | **0.4.0** | 2026-11-09 | identity 0.3.0 · chat 0.3.0 · game 0.4.0 · notification 0.4.0 · user-bff 0.3.0 · admin-bff 0.3.0 · libs 1.23.0 · contracts 1.1.0 | The foundation: one error contract and explicit nulls on every channel; consumer retries, inbox and outbox; BFF sessions required by default, CSRF, a secret in the cookie; registration and sign-in on the Identity Service's pages with attempt guards; the owner and admins; lists by cursor and by page, each on a named index; real readiness; settings checked at start; scheduled jobs on Quartz; one database and one set of images from the tests to the local stack; the E2E suite rebuilt. Virtual release (no deployment yet). | before this repository |
 | 0.3.0 | 2026-10-27 | identity 0.2.1 · chat 0.2.1 · game 0.3.0 · notification 0.3.0 · user-bff 0.2.2 · admin-bff 0.2.3 · libs 1.9.0 · contracts 1.1.0 | Server-authoritative games (outcome model, per-player views, setup phase, Battleship, Reversi, typed per-game contracts); realtime per-player push with a structured-JSON boundary; one platform JSON policy; typed error contract; message soft-delete and account deactivation; the admin systems matrix. Virtual release (no deployment yet). | before this repository |
 | 0.2.0 | 2026-10-27 | Not recorded at the time; the services were around 0.2.0. | First platform version reported by the BFFs. | none |
