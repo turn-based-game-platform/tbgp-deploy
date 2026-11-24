@@ -1,0 +1,27 @@
+name: Release page
+
+# A new platform release - a signed tag platform-vX.Y.Z - gets its page on GitHub, made of this repository's own files
+# at the tag (scripts/release-notes.ps1): what is new, what ships together, what checked it, how to run it.
+
+on:
+  push:
+    tags: ['platform-v*']
+
+permissions:
+  contents: write   # the release's page
+
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the release's files are read at its tag
+
+      - name: Release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          pwsh -NoProfile -File scripts/release-notes.ps1 -Tag "$TAG" -OutFile "$RUNNER_TEMP/release-notes.md"
+          gh release create "$TAG" --verify-tag --title "Platform ${TAG#platform-v}" --notes-file "$RUNNER_TEMP/release-notes.md"

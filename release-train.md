@@ -56,7 +56,9 @@
    released for it. The release check must be green on that commit.
 3. Update the tables above (the current release and a history row, with the E2E suite's commit) and this repository's
    `CHANGELOG.md` in one commit.
-4. Tag that commit `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself.
+4. Tag that commit `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself;
+   its push publishes the release's page (`.github/workflows/release.yml`), whose head is the head of the changelog's
+   section — so that head says what is new in plain words.
    The same tag, annotated, marks the release in every product repository: each service's and BFF's on its pinned
    release commit, the platform host's on the pinned E2E commit (not the libraries, not the contracts package).
 
