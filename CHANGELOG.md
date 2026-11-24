@@ -17,6 +17,11 @@ service versions that ship together, cut as a tag of this repository.
 ### Changed
 
 - **The 0.4.1 section opens with what is new in plain words**, for its release page; what it records is unchanged.
+- **The platform's tag is signed in every product repository**, not only here (it was to be annotated elsewhere):
+  each service's and BFF's on its pinned release, the platform host's on the E2E commit, all by the owner's key in one
+  run of the cut script, which reads where each goes from the release itself — `compose.yaml`'s digests, which the
+  service's own version tag must name, and the release check's E2E commit — and pushes this repository's tag last.
+  0.4.1 is marked so.
 
 ## [0.4.1] - 2026-11-24
 
