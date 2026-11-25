@@ -13,7 +13,8 @@
   own must end up pinned, or nothing is written.
   The E2E suite is pinned the same way, by a commit, never a branch or a tag: the newest commit of the platform host's
   main branch - or the one -E2ERevision names - written in full as E2E_REVISION of the release check's workflow.
-  It changes only those lines; review the diff and commit it - a push to main runs the release check on it.
+  It changes only those lines; review the diff and commit it - it reaches main by a pull request, whose release check
+  runs on it.
   Needs gh, logged in with access to the services' and the platform host's repositories.
 
 .PARAMETER Release
