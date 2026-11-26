@@ -1,5 +1,5 @@
-# The platform release: every service and every piece of infrastructure, each image pinned by digest, on one Docker
-# network. It runs as it is on localhost (`docker compose up`) with the throwaway values of this repository; a server
+# The platform release: every service and every piece of infrastructure, each image pinned by digest, on two Docker
+# networks (`internal` with no route out, the `edge`). It runs as it is on localhost (`docker compose up`) with the throwaway values of this repository; a server
 # adds its own overlay on top - its environment and secret files instead of these, its limits.
 # The infrastructure runs the versions the services' tests and the local development stack run, one image each.
 # Nothing is sent outward but what the product needs: the infrastructure and the services sit on a network with no
