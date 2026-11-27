@@ -293,6 +293,7 @@ services:
         target: environment.json
     depends_on:
       redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
       identity: {condition: service_healthy}
       seq: {condition: service_started}
 
@@ -307,6 +308,7 @@ services:
         target: environment.json
     depends_on:
       redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
       identity: {condition: service_healthy}
       seq: {condition: service_started}
 

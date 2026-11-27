@@ -14,7 +14,12 @@
     // The public addresses: the identity provider's (it leads to the edge inside the network too) and this BFF's own.
     "Authority": "http://auth.localhost",
     "RedirectUri": "http://admin.localhost/signin-oidc",
+    "PostLogoutRedirectUri": "http://admin.localhost/signout-callback-oidc",
     "ClientSecret": "local-bff-client-secret"
+  },
+  // The broker: the Identity Service's events that end an account's sessions.
+  "RabbitMQ": {
+    "Host": "amqp://tbgp:local-rabbitmq@rabbitmq:5672"
   },
   // The edge, the one proxy whose X-Forwarded-For and X-Forwarded-Proto are believed.
   "ForwardedHeaders": {

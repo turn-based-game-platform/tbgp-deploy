@@ -7,6 +7,13 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Changed
+
+- **Ready for ending an account's access at once and for signing out at the identity provider:** both BFFs' environments
+  name the broker and the address the identity provider sends the browser back to once it ended its sign-in
+  (`Bff:PostLogoutRedirectUri`), the identity provider's clients name the same addresses, and the BFFs wait for the
+  broker. The edge routes the BFFs' `/signout-callback-oidc` and the identity provider's `/connect/endsession`.
+
 ## [0.4.2] - 2026-11-27
 
 **The foundation's audit, first part: every service renewed on the platform's libraries and held to one set of checks.**

@@ -28,7 +28,7 @@ server {
         proxy_pass http://$user_bff;
     }
 
-    location ~ ^/(login|signin-oidc|logout)$ {
+    location ~ ^/(login|signin-oidc|logout|signout-callback-oidc)$ {
         limit_req zone=requests burst=200 nodelay;
         proxy_pass http://$user_bff;
     }
@@ -57,7 +57,7 @@ server {
         proxy_pass http://$identity;
     }
 
-    location ~ ^/connect/(authorize|token|revoke)$ {
+    location ~ ^/connect/(authorize|token|revoke|endsession)$ {
         limit_req zone=requests burst=200 nodelay;
         proxy_pass http://$identity;
     }
@@ -83,7 +83,7 @@ server {
         proxy_pass http://$admin_bff;
     }
 
-    location ~ ^/(login|signin-oidc|logout)$ {
+    location ~ ^/(login|signin-oidc|logout|signout-callback-oidc)$ {
         limit_req zone=requests burst=200 nodelay;
         proxy_pass http://$admin_bff;
     }

@@ -50,10 +50,12 @@
   "Clients": {
     "UserBff": {
       "RedirectUri": "http://localhost/signin-oidc",
+      "PostLogoutRedirectUri": "http://localhost/signout-callback-oidc",
       "ClientSecret": "local-bff-client-secret"
     },
     "AdminBff": {
       "RedirectUri": "http://admin.localhost/signin-oidc",
+      "PostLogoutRedirectUri": "http://admin.localhost/signout-callback-oidc",
       "ClientSecret": "local-bff-client-secret"
     }
   },
