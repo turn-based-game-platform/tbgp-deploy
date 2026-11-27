@@ -78,7 +78,7 @@ alone runs nothing; any commit can be checked by hand): the pipeline brings the 
 images `compose.yaml` pins, as a server runs it, and runs the platform host's E2E suite through the edge — players
 registering, chatting, playing, an admin acting, pushes and one trace across the broker. The suite is pinned by the
 commit of the host that holds it (`E2E_REVISION`, which `scripts/pin-images.ps1` writes), so a release is always
-checked by the suite of its time.
+checked by the suite of its time, built with the .NET SDK that commit pins.
 
 ## The services
 
