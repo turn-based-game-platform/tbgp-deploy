@@ -29,7 +29,7 @@
   "Owner": {
     "Email": "owner@test.com",
     "Password": "Password123",
-    "DisplayName": "platform-owner"
+    "Nickname": "platform-owner"
   },
   "Auth": {
     "PublicAddress": "http://auth.localhost",
