@@ -18,9 +18,9 @@ a tag of this repository; a server deploys a new tag by itself.
 
 | Path | What it is |
 |---|---|
-| `compose.yaml` | The platform: the services and the infrastructure, each image pinned by digest, on one Docker network |
+| `compose.yaml` | The platform: the services and the infrastructure, each image pinned by digest, on two Docker networks — `internal`, with no route out, and the `edge` |
 | `compose.local.yaml` | An overlay that builds the services' images from their repositories checked out beside this one |
-| `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, Garage, the edge (nginx) |
+| `config/` | Configuration the containers read: PostgreSQL's databases and users, Redis, RabbitMQ's memory limit, Garage, the edge (nginx) |
 | `environment/` | Each process's environment file for `localhost`: addresses, connection strings, throwaway secrets and keys |
 | `secrets/` | Throwaway credentials of the infrastructure, one file per secret ([what each is](secrets/README.md)) |
 | `scripts/pin-images.ps1` | Pins each service's image in `compose.yaml` by the digest its release reported, and the E2E suite that checks the release by its commit |
@@ -78,7 +78,7 @@ alone runs nothing; any commit can be checked by hand): the pipeline brings the 
 images `compose.yaml` pins, as a server runs it, and runs the platform host's E2E suite through the edge — players
 registering, chatting, playing, an admin acting, pushes and one trace across the broker. The suite is pinned by the
 commit of the host that holds it (`E2E_REVISION`, which `scripts/pin-images.ps1` writes), so a release is always
-checked by the suite of its time.
+checked by the suite of its time, built with the .NET SDK that commit pins.
 
 ## The services
 

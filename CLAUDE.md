@@ -49,7 +49,7 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   it writes nothing; `-WhatIf` shows the pins without writing. It pins the E2E suite that checks the release the same
   way: the full hash of the platform host's newest `main` commit (`-E2ERevision` picks another) as `E2E_REVISION` in
   the release check's workflow — a release is checked by the suite of its time, and new tests reach the check only by a
-  commit here, whose push runs them on the current images.
+  commit here, whose pull request runs them on the current images.
 - **Memory:** every container has a `mem_limit`, measured on the E2E suite (the peak under it, never a restart); a
   server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
   and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
@@ -108,8 +108,8 @@ docker compose up -d --wait                       # the released images (after d
 NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait   # a service's change
 docker compose down --volumes
 ```
-Build the overlay's images one at a time (`docker compose … build <service>`): seven .NET builds at once can take
-Docker Desktop's engine down. Each .NET image declares its own health check — the process run with `--healthcheck`
+Build the overlay's images one at a time (`docker compose … build <service>`): its seven builds at once (six .NET and
+the email stub's) can take Docker Desktop's engine down. Each .NET image declares its own health check — the process run with `--healthcheck`
 asks its own `/ready` (the image has no shell for anything else) — so `--wait` returns once every container is ready,
 and a BFF starts once the identity provider is.
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
@@ -119,7 +119,9 @@ Then the E2E suite of the platform host through the edge (its `E2E_*` addresses:
 `.github/workflows/release-check.yml` runs on every pull request to `main` (a change of the documents alone —
 `*.md`, `.github/assets/`, `LICENSE` — runs nothing) and by hand: on the runner it brings the platform up
 as `compose.yaml` pins it (`up --wait`), checks out the platform host at `E2E_REVISION`, builds its E2E suite (a black
-box — no project reference, packages of nuget.org) and runs it through the edge; on a failure it prints the containers'
+box — no project reference, packages of nuget.org) with the SDK the host's `global.json` names — built and run from the
+host's folder, since `dotnet` looks for that file from the folder it runs in and the runner carries newer SDKs — and
+runs it through the edge; on a failure it prints the containers'
 state and logs; it always ends with `down --volumes`. Both other repositories are private while the platform is
 closed: the images come from GHCR with the run's own token (`packages: read` — each image's package grants this
 repository read access in its settings), the host with a token of a GitHub App installed on the host alone with the

@@ -7,6 +7,24 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-27
+
+**The foundation's audit, first part: every service renewed on the platform's libraries and held to one set of checks.**
+
+- **Nothing is open by mistake:** every route of every service needs a signed-in caller unless it is declared open,
+  and a game, a conversation, an invitation or a profile that is missing or not yours answers the same "not found" — a
+  stranger learns nothing from it.
+- **A request's size is bounded everywhere:** 64 KB unless a route needs more (an avatar, an email template), refused
+  as it is read.
+- **Players see the current state:** a game board or a profile is never served from before its last change.
+- **A game keeps only what its rules understand:** a move carrying anything beyond its game's rules is refused, and the
+  record of a game holds the move as the game read it.
+- **Every change of a service is checked by one set of rules:** the analyzers as errors, the banned shortcuts, the
+  boundaries between a service's layers, vulnerable packages, and a secret scanner over every pull request.
+
+Identity 0.6.0, chat 0.6.0, game 0.7.0, notification 0.7.0, user-bff 0.6.0, admin-bff 0.6.0; libraries 1.30.0,
+contracts 1.1.0; checked by the platform host's E2E suite at `1a7dc00`.
+
 ### Added
 
 - **A release page on GitHub for every platform release** (`.github/workflows/release.yml`, `scripts/release-notes.ps1`):
@@ -16,6 +34,11 @@ service versions that ship together, cut as a tag of this repository.
 
 ### Changed
 
+- **The services' releases are pinned:** identity 0.6.0 (and the email provider's stub at its version), chat 0.6.0,
+  game 0.7.0, notification 0.7.0, user-bff 0.6.0, admin-bff 0.6.0 — each image by the digest its release tag names; the
+  E2E suite at the platform host's `1a7dc00`.
+- **The release check builds the E2E suite with the .NET SDK the platform host pins** (its `global.json`), building and
+  running it from the host's folder: the runner image carries a newer SDK, which a build from elsewhere would take.
 - **The 0.4.1 section opens with what is new in plain words**, for its release page; what it records is unchanged.
 - **The platform's tag is signed in every product repository**, not only here (it was to be annotated elsewhere):
   each service's and BFF's on its pinned release, the platform host's on the E2E commit, all by the owner's key in one
