@@ -8,7 +8,7 @@ name: tbgp
 
 # The platform's version: what both BFFs report - the player's app in its corner, the admin's systems overview. It is
 # the release's, not a BFF's: it is cut here, with this repository's tag, and no BFF is released for it.
-x-platform-version: &platform-version "0.4.1"
+x-platform-version: &platform-version "0.4.2"
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
