@@ -52,7 +52,7 @@ server {
     server_name ${AUTH_HOST};
     set $identity identity:8080;
 
-    location ~ ^/(register|register/sent|resend-confirmation|confirm-email|login|logout)$ {
+    location ~ ^/(register|register/sent|resend-confirmation|confirm-email|login)$ {
         limit_req zone=requests burst=200 nodelay;
         proxy_pass http://$identity;
     }
