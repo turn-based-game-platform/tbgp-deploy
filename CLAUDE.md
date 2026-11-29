@@ -59,8 +59,10 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   system with `/tmp` in memory, `internal` only, 30 seconds at a stop. A merge is shallow: a service that sets variables
   of its own replaces the shared environment whole, so it merges `*dotnet-environment` in again (the platform host's
   tests fail otherwise). An environment file holds what a deployment's environment holds — addresses, connection
-  strings, secrets, keys — and nothing of the behaviour, with one named exception: the Identity Service's attempt limits
-  per address are lifted, since every local player comes from one address.
+  strings, secrets, keys — and nothing of the behaviour, with two named exceptions, both the Identity Service's and both
+  the development stack's too: its attempt limits per address are lifted, since every local player comes from one
+  address, and its access tokens live 75 seconds, not 5 minutes, so the E2E suite can wait one out and see the BFF renew
+  it (the platform host's tests hold the value to the one the suite waits out). A server's overlay keeps neither.
 - **The platform's version** is the release's: one line, `x-platform-version`, which both BFFs get as
   `Platform__Version` (in `compose.yaml`, not in an environment file — a server's overlay replaces those, and the
   version is no deployment's). It changes only when the owner cuts a platform release: with `release-train.md`, the

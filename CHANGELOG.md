@@ -13,6 +13,9 @@ service versions that ship together, cut as a tag of this repository.
   name the broker and the address the identity provider sends the browser back to once it ended its sign-in
   (`Bff:PostLogoutRedirectUri`), the identity provider's clients name the same addresses, and the BFFs wait for the
   broker. The edge routes the BFFs' `/signout-callback-oidc` and the identity provider's `/connect/endsession`.
+- **Access tokens live 75 seconds on localhost** (the identity provider's environment file; a server keeps the 5
+  minutes): long enough for the BFFs' refresh window, short enough for the release check's E2E run to see a session
+  outlive its token.
 
 ## [0.4.2] - 2026-11-27
 
