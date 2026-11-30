@@ -8,7 +8,7 @@ name: tbgp
 
 # The platform's version: what both BFFs report - the player's app in its corner, the admin's systems overview. It is
 # the release's, not a BFF's: it is cut here, with this repository's tag, and no BFF is released for it.
-x-platform-version: &platform-version "0.4.2"
+x-platform-version: &platform-version "0.4.3"
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
@@ -206,7 +206,7 @@ services:
   # E2E suite, which reads the confirmation links there. A server's overlay does not start it. Inside the network it is
   # `resend.localhost`: the Identity Service sends the provider's key over plain http only to a local name.
   resend-stub:
-    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:0.6.0@sha256:ec73dc2eee3b95d606cb94f130423bebbdf4d1eb805f6862bf0c72bd11b4d6f5
+    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:0.7.0@sha256:ba121d09f7baf7fc95ff6f2680ddfbba40d04b8bb0a429003ab1089abf71b3c3
     ports:
       - "127.0.0.1:5400:80"
     healthcheck:
@@ -232,7 +232,7 @@ services:
   # for a service that is ready, and `up --wait` for every one.
   identity:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:0.6.0@sha256:9225bf43a790e22c273b73090a1c5ec670d516b72df76fc684e10100537be53e
+    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:0.7.0@sha256:1bb54fe20dd835de5eef6f0dcbf88b4971159f82fe2f5b35c1b9db3e8b56d7a5
     # More than the others: it decodes and encodes avatars.
     mem_limit: 384m
     secrets:
@@ -249,7 +249,7 @@ services:
 
   chat:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:0.6.0@sha256:b5f5776e1cadc3291c6a59e7177b67874583db4d86ae3996cfe1c3d01c84ab63
+    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:0.6.1@sha256:7b007d3aa7a40224802aeca034a543e49d0565020296ef257534100ee65df2a4
     secrets:
       - source: chat-environment
         target: environment.json
@@ -261,7 +261,7 @@ services:
 
   game:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-game-service:0.7.0@sha256:5b4f71b6c3dd068c8639a3d1bf1fbdf109a39a618e445a8a9f44952502e4dee6
+    image: ghcr.io/turn-based-game-platform/tbgp-game-service:0.7.1@sha256:d1725bbc52e0ee2f6706daf209bca7bf7f20f4cbb0b683c84e2bdd3006f3e77e
     secrets:
       - source: game-environment
         target: environment.json
@@ -273,7 +273,7 @@ services:
 
   notification:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:0.7.0@sha256:2238db3b23298b73268bf5a97baf340e19b6088b9e38e4ebfbb2901523aa2b07
+    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:0.8.0@sha256:44f680323eba74f138aa87768a88cb50de03fbefea5b1e83eb4aca32f0d665da
     secrets:
       - source: notification-environment
         target: environment.json
@@ -284,7 +284,7 @@ services:
 
   user-bff:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:0.6.0@sha256:10b4341b5afa694c5e4f0988d5d3f2246099463e5072d972b8b11c3c14da04dc
+    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:0.7.0@sha256:3961e7146028858e8847d7444d080b35483bebd0ab472ee62af68d2f8d9bda29
     environment:
       <<: *dotnet-environment
       Platform__Version: *platform-version
@@ -293,12 +293,13 @@ services:
         target: environment.json
     depends_on:
       redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
       identity: {condition: service_healthy}
       seq: {condition: service_started}
 
   admin-bff:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:0.6.0@sha256:9a6c4c4dce52f64c741e6335bcc685dfd9cd171ee8e887f8c1bc95094eb00cd3
+    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:0.7.0@sha256:d40227a7e509cbbe3396d93b14687f661ff04f03dc45c8b0d07aa32b837b11fa
     environment:
       <<: *dotnet-environment
       Platform__Version: *platform-version
@@ -307,6 +308,7 @@ services:
         target: environment.json
     depends_on:
       redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
       identity: {condition: service_healthy}
       seq: {condition: service_started}
 

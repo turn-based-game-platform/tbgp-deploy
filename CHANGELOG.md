@@ -7,6 +7,36 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-30
+
+**The foundation's audit, second part: a player's name and a player's access, done right.**
+
+- **A unique @nickname and an optional display name:** the name a player is known by is theirs alone; their own name
+  may be written in any language. A player is one id everywhere on the platform.
+- **Access taken away ends at once:** a ban, a closed account or an admin's rights taken end the account's sessions and
+  live connections the moment it happens, and a banned player is told why first.
+- **Signing out really signs out:** the next sign-in in the same browser asks for the password again.
+- **A refused sign-in says why:** a player who is no admin is sent back to the admin app with the reason, not a bare
+  error page.
+- **An expired sign-in token is refused within half a minute,** not five.
+
+Everyone signs in again once after this release. Identity 0.7.0, chat 0.6.1, game 0.7.1, notification 0.8.0, user-bff
+0.7.0, admin-bff 0.7.0; libraries 1.33.0, contracts 1.2.0; checked by the platform host's E2E suite at `4ee1b2c`.
+
+### Changed
+
+- **The services' releases are pinned:** identity 0.7.0 (and the email provider's stub at its version), chat 0.6.1,
+  game 0.7.1, notification 0.8.0, user-bff 0.7.0, admin-bff 0.7.0 — each image by the digest its release tag names; the
+  E2E suite at the platform host's `4ee1b2c`.
+- **Ready for ending an account's access at once and for signing out at the identity provider:** both BFFs' environments
+  name the broker and the address the identity provider sends the browser back to once it ended its sign-in
+  (`Bff:PostLogoutRedirectUri`), the identity provider's clients name the same addresses, and the BFFs wait for the
+  broker. The edge routes the BFFs' `/signout-callback-oidc` and the identity provider's `/connect/endsession`, and no
+  longer the identity provider's own `/logout`, which is gone.
+- **Access tokens live 75 seconds on localhost** (the identity provider's environment file; a server keeps the 5
+  minutes): long enough for the BFFs' refresh window, short enough for the release check's E2E run to see a session
+  outlive its token.
+
 ## [0.4.2] - 2026-11-27
 
 **The foundation's audit, first part: every service renewed on the platform's libraries and held to one set of checks.**

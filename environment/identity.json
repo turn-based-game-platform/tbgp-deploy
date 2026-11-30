@@ -29,7 +29,7 @@
   "Owner": {
     "Email": "owner@test.com",
     "Password": "Password123",
-    "DisplayName": "platform-owner"
+    "Nickname": "platform-owner"
   },
   "Auth": {
     "PublicAddress": "http://auth.localhost",
@@ -42,6 +42,9 @@
     "RegistrationLimit": {
       "PermitLimit": 10000
     },
+    // Access tokens live 75 seconds on localhost, not the committed 5 minutes: longer than the BFFs' refresh window (a
+    // minute), short enough for the E2E suite to wait one out and see the BFF renew it. A server keeps the 5 minutes.
+    "AccessTokenLifetime": "00:01:15",
     "Keys": {
       "Signing": "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAqpmC8jPJZpQxw9wKSJS9pLXkjhhn2YXvSZTu+oMijCVSAtoG\nWaLGUekJrD78QB1g9tIYmRMDVbyudok2TxevCDcMsQAvMDx7Yv63tV6qYrcJLeWl\nXC1GdsA2jue0W290D+FbwDsMf41uscqI7QI4r469RYZppHAAx6LP38n+fWG3betE\n5U7pX2Dp0LbdMjxV2cFnfXn/uyVwlZnd5tCoKkXUwNohSxLeoHJoQnflPgx9fvUQ\nRXh+Sm7PROOOWUwLmOog34z/L+Jz5Ox/MSvKCwgzidxhcPgoWNmLN4W1w3xvI8R9\nafhoYO1JWqtfSru+uvEhW3eTDgyqju2yJncumQIDAQABAoIBADVlwU/QF8zsu7rj\nR7C6JbXFXRmA2BiEzIYKgNaWbxzQnZ/Y4D30LgD7YRSxzkC/MVdwIVTgV53hZfYi\nMoaFEjsPCADq3tpJRBGTSqsRS2GEivH7vEtivHh0517JdXFdLEXAMvizQtE10p0B\nmOQeWuHQWrvFO5HFoOjbtBcG4YoapeidZqir2IJutzpSuB/JN7SWm2jhUcbmupG3\nTt2nkcy9RdxqmCQG2rJl3gbyIVSJrEuZXYU94QIUol4FVRtyLHoTnIsF+RQvWy0U\nJI7Pu8P94p1YdUD9WDnL0Yg4JfV8+scBi5UsZVxenHUCAQvWFn3NXtBZ7AvQfIGE\nFSNoCuUCgYEAycJQ4VYvSdO9w+WGE9eNcAD58N922PrK3N9S+0hAHtVCQgdr78hF\na0EbvnwDsQnRohcSWEsfgpei/73DmOftf/IJYzBf0p0fRdNtYAmmVVWXEMNBhpJp\n6ThbzHytNN6+FXjB314kuvxIpIDDK/oNyWE5judRZhoEpnmwozqAbWMCgYEA2Ha1\nndoL5xoHsLtn3gCMlaDj6uLkZ7s+REjROuPfWpDqoX3u4Qubb0nQ75PbxWYzCMRN\nrqw+UrI9L1PpPs1q4GmDXwQyDW8aGQ8r3ENCrmge8rzh1UXU7hSsFCqumALFXFOP\nQiXV0TNsPKx/2vwG2TwRC5MT3NXsVOC0C77owtMCgYAUty/owxmd4fDFEWb/2Iz8\nKA2BruAcDTwRC5kQle2HfOwNrYdmmlCOX6QCnecfIVv14ZqPmD8HAJzK12gi5gVb\nsrVGCux7yogwejHrv3HlpyEYpoOu1o+rU48RYufB2vD3cWuujJMG4+ptgY8Ij+ck\neygWxSd1bUx27120lMgk8wKBgHKTOwSHgp9bjtCEEbFXdxJIK/uLBzzExmucY2sZ\nbILii97Y6pUh8K8SUk5NZBlzQ/YS+c9ICmD5SRuA/cepMTYBg3DKprenpBe5iQy4\naVYpdKAlTB/4K4GtXXv7L5j0doStEfoATtHBtzvSToaZugJIIfmPawcMEGDI42QI\nM+nTAoGBAKeL76tmT88PbDrwYkwRI6z54HGj9WuoRXyp3UHt9/REFyb4Hr24vI2U\nAQS8JLFIeEI/HUjVHkjxT9/KIYRUirgc5DaxlcELqulMwiPpuYakvrYhcbXsbzRe\n9SonvXPIb8Nzvx4lZG9ZHG38TSn06pPyeAi/4M0axeEgIKC+8wts\n-----END RSA PRIVATE KEY-----\n",
       "Encryption": "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEAzugsiNBWK5dh39Q2NQdN7N/idnQVB67kEMbzora8O7Lbx/Cd\n3nBuCmnCARJ36oxQlIMC1dpMN8S48lcyhAGXgPS8P4MrQuYDHLsGq5Mdbq4nhcpv\nxMdpkZT8cVe3LizmMFEHx6+F8XBUKxPpDv8+IE5Ux0ssHX5YLyj5Q7PilDV/weEM\nqKZfWRuX/SG4coyOuxiKZP/KHgcQfeNwUTixSj/YmLGEbVeyguG/UeWGEkaQw9q2\nZvrbjnO7zcw1z2M5TBE9sUJOUFHGeoFa+rrf5vI/AG4MBBOesa/MuoETmEgD1fFZ\nZpmFDU5gKLBdP4vQzQ8KiX0eI0TJ9WadJ9HVEQIDAQABAoIBAAF0lqObu49w8CpP\n5tW2qHCrHn+wz1kPfOE1VQ9m86oD1xHv+lxPNCb0mX3CcH+A3yw8Q6/XakPWKWri\n/CL7k+I/Vnen54z/6zOviRt53HIj3XlOdDzRHkf84U22zT4Q6MmcOE7KSEnrfVwU\nNsZ5OymlA2mneLb4ZYxnYGF+iXB7cJxXbH6zbWgiUuzFQfwtUot/E30PoMbvCOwW\nd+BDPNsMk2S/HgztupeTqUGKt+UorGb2LCuf+4o19Pv7tLd8VZouD6Ee6EnqQfKE\n2Ir+36KE8YGtaTZJxAFeJJABsdqR/ZzkeGC6cS8jrfD2V1yP7hNhFPeBW/9dkOQm\n0ZVsmtUCgYEA1VOS7wlTqOxaosZYZk65Janc15XIgEkS+kNoWqlLv2LPHum/A5p9\nLAvAxJEvArVf4/TVX0ZNuFl6OPDmso4dFhbJlxoM/l+B8LPW+BIuB8hiopqmAig0\nQE1zSFl0KAzcAIu5F0p9NtaOOeMi85vqdRCP/Rp8OriOk9dRIvqxtX8CgYEA+Evb\nQaYHr3MDAe8Mpk5qDhipqLzTa/MLfXLn8kPn4aQB+M9tVyZF95RrfAdAizSaSQ4B\n72VzSxULum1zSNcuNc2ffw/4ABLwHqV2JwXAI2yKCx2i5NHjpfP7B1mwQpTy2kL0\nXBlvGJSsqzDZT5fOijYFzT8QtpbS8fh7zVarXW8CgYA1Ytnlqk7eem/gRoT+7XqW\nO2FCLoDj4eW27cGi1rVXKxIsaVDdRP9IU5SlXLQIGH3r3Wy8kCqJFRNqRpdlXf1X\ndtJyVxmjWyF4rHkC0gHk/rf4e31KEueoo/lSxNg14an5FP54HrMhUyZ6xCYOExnk\nvAVc0RD/3QoJY5wxhc2NXwKBgQDW1rv2R7SqqLdXewHU/FBjtg9Gw2ukIf41I7Fy\nPDNtV72lDcWr/J/ZowCFprjAOlmtEIO4Im3p72Hgg0eXJSkEwNBa3vRVDA3cVoqv\nJRilDgs7pv8FQl7Zfwwbxgzu73ZaSEirUA6ClFH7Jh9B8TZy/F90wjax5jrLx5dH\nitBn3QKBgQCAHs6UHIPlTTOtwLe3tCZfAJV68F6djgsrrinJ971JKL5RuqGt9/tu\n/7Mz+isEXwXiIssGEsjguGZoAXsJJXfNeTDpQ6gcEccJthGraSY9SFoIKIfkX+tz\n1Hz9Kzio/H0usHaZeaCoeiJQh4DGSFxxud0Srmb4xHIRxs6An1RMYw==\n-----END RSA PRIVATE KEY-----\n"
@@ -50,10 +53,12 @@
   "Clients": {
     "UserBff": {
       "RedirectUri": "http://localhost/signin-oidc",
+      "PostLogoutRedirectUri": "http://localhost/signout-callback-oidc",
       "ClientSecret": "local-bff-client-secret"
     },
     "AdminBff": {
       "RedirectUri": "http://admin.localhost/signin-oidc",
+      "PostLogoutRedirectUri": "http://admin.localhost/signout-callback-oidc",
       "ClientSecret": "local-bff-client-secret"
     }
   },
