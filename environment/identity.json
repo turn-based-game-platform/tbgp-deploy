@@ -19,8 +19,7 @@
     "ApiUrl": "http://resend.localhost",
     "ApiKey": "stub-resend-api-key",
     "SenderName": "Platform",
-    "SenderEmail": "noreply@stub.invalid",
-    "ConfirmationTemplateId": "email-confirmation"
+    "SenderEmail": "noreply@stub.invalid"
   },
   "Branding": {
     "Name": "Turn-Based Game Platform"

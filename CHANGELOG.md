@@ -11,6 +11,8 @@ service versions that ship together, cut as a tag of this repository.
 
 - **The local owner's password is 16 characters and more** (`local-dev-passphrase`, the identity provider's environment
   file), as a password now must be.
+- **The identity provider's environment file no longer names its email template** (`Resend:ConfirmationTemplateId`):
+  the templates are the provider's own setting.
 - **The edge serves the account pages' script** (`/account.js` on the identity provider's host): the registration page
   suggests a random password.
 - **The edge serves the password page** (`/account/password` on the identity provider's host): a player signed in
