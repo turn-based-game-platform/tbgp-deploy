@@ -52,7 +52,7 @@ The platform answers at `http://localhost` (the player app), `http://auth.localh
 `http://admin.localhost` (the admin app) — a browser finds every `*.localhost` name on this machine by itself. The log
 viewer (Seq) is at `http://localhost:5342`, the email provider's stub — nothing is ever sent — at
 `http://localhost:5400` (every email in its journal, `/__admin/requests`). Nothing else is published, and only on this
-machine's loopback. The local owner is `owner@test.com` / `Password123`; a new player confirms the address by the link
+machine's loopback. The local owner is `owner@test.com` / `local-dev-passphrase`; a new player confirms the address by the link
 in the stub's journal.
 
 ## Versions

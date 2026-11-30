@@ -7,6 +7,13 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Changed
+
+- **The local owner's password is 16 characters and more** (`local-dev-passphrase`, the identity provider's environment
+  file), as a password now must be.
+- **The edge serves the account pages' script** (`/account.js` on the identity provider's host): the registration page
+  suggests a random password.
+
 ## [0.4.3] - 2026-11-30
 
 **The foundation's audit, second part: a player's name and a player's access, done right.**

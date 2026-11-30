@@ -28,7 +28,7 @@
   // The local owner: the E2E suite makes its admins through it.
   "Owner": {
     "Email": "owner@test.com",
-    "Password": "Password123",
+    "Password": "local-dev-passphrase",
     "Nickname": "platform-owner"
   },
   "Auth": {
