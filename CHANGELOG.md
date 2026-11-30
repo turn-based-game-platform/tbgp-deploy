@@ -13,6 +13,8 @@ service versions that ship together, cut as a tag of this repository.
   file), as a password now must be.
 - **The edge serves the account pages' script** (`/account.js` on the identity provider's host): the registration page
   suggests a random password.
+- **The edge serves the password page** (`/account/password` on the identity provider's host): a player signed in
+  there changes the password.
 
 ## [0.4.3] - 2026-11-30
 
