@@ -11,7 +11,7 @@ service versions that ship together, cut as a tag of this repository.
 
 **The foundation's audit, second part: a player's name and a player's access, done right.**
 
-- **A unique @nickname and an optional display name:** the name a player is known by is theirs alone; their own name
+- **A unique nickname and an optional display name:** the name a player is known by is theirs alone; their own name
   may be written in any language. A player is one id everywhere on the platform.
 - **Access taken away ends at once:** a ban, a closed account or an admin's rights taken end the account's sessions and
   live connections the moment it happens, and a banned player is told why first.
