@@ -19,6 +19,8 @@ service versions that ship together, cut as a tag of this repository.
   there changes the password.
 - **The edge serves the password reset's pages** (`/forgot-password`, `/forgot-password/sent`, `/reset-password` on the
   identity provider's host): a forgotten password is reset by an emailed link.
+- **The edge serves the e-mail change's pages** (`/account/email`, `/account/email/confirm` on the identity provider's
+  host): a player signed in there changes the address by a link sent to the new one.
 
 ## [0.4.3] - 2026-11-30
 
