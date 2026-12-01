@@ -88,7 +88,8 @@ read-only file system, on the internal network only, with 30 seconds to finish i
 its own health check — the process asks its own `/ready` — so `docker compose up --wait` returns once every one is
 ready, and a BFF starts once the identity provider is. They reach the
 identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
-a browser and a service; they trust the edge alone for a client's address and scheme. The email provider's stub runs
+a browser and a service; they trust the edge alone for a client's address and scheme; none publishes its API document
+or puts an exception's stack into its answer (`Diagnostics` off in each environment file). The email provider's stub runs
 the Identity Service's own mappings as an image of that service. A process gets from its environment file and from
 `compose.yaml` (the platform's version for the BFFs) the very keys the development stack gives it, the edge's trust the
 one addition, and every one shares Production and the server's processor count — the platform host's tests check both

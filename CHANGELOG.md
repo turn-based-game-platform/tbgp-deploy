@@ -27,6 +27,9 @@ service versions that ship together, cut as a tag of this repository.
   provider's host).
 - **The edge serves the way back of an e-mail change** (`/restore-email` on the identity provider's host): the link of
   the notice to the previous address gives it back.
+- **Every process says it shows a developer nothing** (`Diagnostics:ApiDocument`, `Diagnostics:StackTraces` — `false` in
+  each environment file): the processes now decide the API document and an error's stack by setting, not by their
+  environment's name; the development stack turns both on.
 
 ## [0.4.3] - 2026-11-30
 

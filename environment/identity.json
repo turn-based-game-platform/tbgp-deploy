@@ -69,6 +69,11 @@
   "ForwardedHeaders": {
     "KnownProxies": [ "10.89.0.10" ]
   },
+  // What the process shows a developer — the API document, an exception's stack in its answer: nothing in a release.
+  "Diagnostics": {
+    "ApiDocument": false,
+    "StackTraces": false
+  },
   "Serilog": {
     "WriteTo": {
       "Seq": {
