@@ -23,6 +23,8 @@ service versions that ship together, cut as a tag of this repository.
   host): a player signed in there changes the address by a link sent to the new one.
 - **The edge serves the account's security page** (`/account/security` and its passkeys' paths on the identity
   provider's host): a player signed in there adds and removes passkeys, each by an emailed link.
+- **The edge serves the sign-in with a passkey** (`/login/passkey`, `/login/passkey/request-options` on the identity
+  provider's host).
 
 ## [0.4.3] - 2026-11-30
 
