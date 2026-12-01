@@ -25,6 +25,8 @@ service versions that ship together, cut as a tag of this repository.
   provider's host): a player signed in there adds and removes passkeys, each by an emailed link.
 - **The edge serves the sign-in with a passkey** (`/login/passkey`, `/login/passkey/request-options` on the identity
   provider's host).
+- **The edge serves the way back of an e-mail change** (`/restore-email` on the identity provider's host): the link of
+  the notice to the previous address gives it back.
 
 ## [0.4.3] - 2026-11-30
 
