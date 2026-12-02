@@ -19,8 +19,7 @@
     "ApiUrl": "http://resend.localhost",
     "ApiKey": "stub-resend-api-key",
     "SenderName": "Platform",
-    "SenderEmail": "noreply@stub.invalid",
-    "ConfirmationTemplateId": "email-confirmation"
+    "SenderEmail": "noreply@stub.invalid"
   },
   "Branding": {
     "Name": "Turn-Based Game Platform"
@@ -28,7 +27,7 @@
   // The local owner: the E2E suite makes its admins through it.
   "Owner": {
     "Email": "owner@test.com",
-    "Password": "Password123",
+    "Password": "local-dev-passphrase",
     "Nickname": "platform-owner"
   },
   "Auth": {
@@ -69,6 +68,11 @@
   // The edge, the one proxy whose X-Forwarded-For and X-Forwarded-Proto are believed.
   "ForwardedHeaders": {
     "KnownProxies": [ "10.89.0.10" ]
+  },
+  // What the process shows a developer — the API document, an exception's stack in its answer: nothing in a release.
+  "Diagnostics": {
+    "ApiDocument": false,
+    "StackTraces": false
   },
   "Serilog": {
     "WriteTo": {

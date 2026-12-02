@@ -7,11 +7,56 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-02
+
+**The foundation's audit, third part: an account's security, and the API described whole.**
+
+- **Passwords done right:** 16 characters and more, not an obvious one, with a random one suggested on the page; a
+  player changes the password, and a forgotten one is reset by an emailed link.
+- **The e-mail address changes, and comes back:** a player changes it by a link sent to the new address; the previous
+  one is told, and can take the account back for a week.
+- **Passkeys:** any account adds one and signs in with it, no address or password typed. The admin app takes a passkey
+  alone, a sign-in made anew each time, and keeps a session eight hours at most.
+- **Guessing a password locks out only the guesser:** wrong passwords lock an account for the network they came from,
+  never for its owner elsewhere.
+- **Nothing tells which addresses are taken,** and an account nobody confirmed is gone after a week.
+- **The API described whole:** every answer of every route typed in the API document; a number is only a number.
+
+Everyone signs in again once after this release. Identity 0.8.0, chat 0.7.0, game 0.8.0, notification 0.9.0, user-bff
+0.8.0, admin-bff 0.8.0; libraries 1.34.0, contracts 1.3.0; checked by the platform host's E2E suite at `4b777e6`.
+
+### Changed
+
+- **The services' releases are pinned:** identity 0.8.0 (and the email provider's stub at its version), chat 0.7.0,
+  game 0.8.0, notification 0.9.0, user-bff 0.8.0, admin-bff 0.8.0 — each image by the digest its release tag names; the
+  E2E suite at the platform host's `4b777e6`.
+- **The local owner's password is 16 characters and more** (`local-dev-passphrase`, the identity provider's environment
+  file), as a password now must be.
+- **The identity provider's environment file no longer names its email template** (`Resend:ConfirmationTemplateId`):
+  the templates are the provider's own setting.
+- **The edge serves the account pages' script** (`/account.js` on the identity provider's host): the registration page
+  suggests a random password.
+- **The edge serves the password page** (`/account/password` on the identity provider's host): a player signed in
+  there changes the password.
+- **The edge serves the password reset's pages** (`/forgot-password`, `/forgot-password/sent`, `/reset-password` on the
+  identity provider's host): a forgotten password is reset by an emailed link.
+- **The edge serves the e-mail change's pages** (`/account/email`, `/account/email/confirm` on the identity provider's
+  host): a player signed in there changes the address by a link sent to the new one.
+- **The edge serves the account's security page** (`/account/security` and its passkeys' paths on the identity
+  provider's host): a player signed in there adds and removes passkeys, each by an emailed link.
+- **The edge serves the sign-in with a passkey** (`/login/passkey`, `/login/passkey/request-options` on the identity
+  provider's host).
+- **The edge serves the way back of an e-mail change** (`/restore-email` on the identity provider's host): the link of
+  the notice to the previous address gives it back.
+- **Every process says it shows a developer nothing** (`Diagnostics:ApiDocument`, `Diagnostics:StackTraces` — `false` in
+  each environment file): the processes now decide the API document and an error's stack by setting, not by their
+  environment's name; the development stack turns both on.
+
 ## [0.4.3] - 2026-11-30
 
 **The foundation's audit, second part: a player's name and a player's access, done right.**
 
-- **A unique @nickname and an optional display name:** the name a player is known by is theirs alone; their own name
+- **A unique nickname and an optional display name:** the name a player is known by is theirs alone; their own name
   may be written in any language. A player is one id everywhere on the platform.
 - **Access taken away ends at once:** a ban, a closed account or an admin's rights taken end the account's sessions and
   live connections the moment it happens, and a banned player is told why first.

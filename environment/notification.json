@@ -11,6 +11,11 @@
   "Auth": {
     "Authority": "http://auth.localhost"
   },
+  // What the process shows a developer — the API document, an exception's stack in its answer: nothing in a release.
+  "Diagnostics": {
+    "ApiDocument": false,
+    "StackTraces": false
+  },
   "Serilog": {
     "WriteTo": {
       "Seq": {

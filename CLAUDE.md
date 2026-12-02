@@ -129,8 +129,8 @@ closed: the images come from GHCR with the run's own token (`packages: read` —
 repository read access in its settings), the host with a token of a GitHub App installed on the host alone with the
 right to read its contents (`actions/create-github-app-token`: the variable `HOST_READER_CLIENT_ID`, the secret
 `HOST_READER_KEY`; the token reads the host only and expires within the hour; once the repositories are public the App
-goes). The services' scenario matrix is not run here — in Production no process publishes an API document; the local
-stack runs it.
+goes). The services' scenario matrix is not run here — no process publishes an API document (`Diagnostics:ApiDocument` off
+in every environment file, `Diagnostics:StackTraces` too); the local stack runs it.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
 running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials
