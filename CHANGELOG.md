@@ -7,8 +7,29 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-02
+
+**The foundation's audit, third part: an account's security, and the API described whole.**
+
+- **Passwords done right:** 16 characters and more, not an obvious one, with a random one suggested on the page; a
+  player changes the password, and a forgotten one is reset by an emailed link.
+- **The e-mail address changes, and comes back:** a player changes it by a link sent to the new address; the previous
+  one is told, and can take the account back for a week.
+- **Passkeys:** any account adds one and signs in with it, no address or password typed. The admin app takes a passkey
+  alone, a sign-in made anew each time, and keeps a session eight hours at most.
+- **Guessing a password locks out only the guesser:** wrong passwords lock an account for the network they came from,
+  never for its owner elsewhere.
+- **Nothing tells which addresses are taken,** and an account nobody confirmed is gone after a week.
+- **The API described whole:** every answer of every route typed in the API document; a number is only a number.
+
+Everyone signs in again once after this release. Identity 0.8.0, chat 0.7.0, game 0.8.0, notification 0.9.0, user-bff
+0.8.0, admin-bff 0.8.0; libraries 1.34.0, contracts 1.3.0; checked by the platform host's E2E suite at `4b777e6`.
+
 ### Changed
 
+- **The services' releases are pinned:** identity 0.8.0 (and the email provider's stub at its version), chat 0.7.0,
+  game 0.8.0, notification 0.9.0, user-bff 0.8.0, admin-bff 0.8.0 — each image by the digest its release tag names; the
+  E2E suite at the platform host's `4b777e6`.
 - **The local owner's password is 16 characters and more** (`local-dev-passphrase`, the identity provider's environment
   file), as a password now must be.
 - **The identity provider's environment file no longer names its email template** (`Resend:ConfirmationTemplateId`):
