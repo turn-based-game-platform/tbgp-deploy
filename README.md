@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-# tbgp-deploy
+# Platform Release
 
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
 a tag of this repository; a server deploys a new tag by itself.
@@ -146,3 +146,7 @@ A server runs this same `compose.yaml` with an overlay of its own on top: the cr
 operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge, the real
 email provider instead of the stub, a sign-in for the log viewer, the memory limits. None of its values is in this
 repository.
+
+## License
+
+AGPLv3
