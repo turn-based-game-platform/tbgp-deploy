@@ -108,7 +108,7 @@ data too.
 | Piece | Image | How it runs |
 |---|---|---|
 | PostgreSQL | `postgres:18.3` | The cluster as the services require it (UTF-8, the built-in `C.UTF-8` collation); one database and one user per service, the user owning only its database |
-| Redis | `redis:8.6` | Password from a secret file; kept on disk in an append-only file synced every second |
+| Redis | `redis:8.6` | Password from a secret file; kept on disk in an append-only file synced every second; its memory under the container's limit (80 MB of 128), past it the keys expiring soonest go first — the cache, never a key ring |
 | RabbitMQ | `rabbitmq:4.3-management` | Its own user from a secret file; a fixed node name, so its data stays its own across containers |
 | Object storage | `dxflrs/garage` | Garage, S3-compatible, one node set up at start; its key from its environment file; no capability, a read-only file system |
 | Seq | `datalust/seq` | The logs of every service; on the internal network alone, its viewer published by the edge; on `localhost` without a sign-in |

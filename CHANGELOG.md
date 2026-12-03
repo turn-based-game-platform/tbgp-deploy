@@ -19,6 +19,14 @@ service versions that ship together, cut as a tag of this repository.
   the logs are taken; the processes still start on its start alone — their Seq sink keeps the first lines and sends
   them once it answers, and the platform does not wait on its log viewer.
 
+### Fixed
+
+- **Redis keeps under its container's limit:** it did not see the limit (128 MB), and told none it would have grown
+  until the kernel killed it, the sessions with it. It keeps its data under 80 MB (room left for the fork that rewrites
+  its append-only file), and past it sheds the keys that expire soonest — the services' cache — never one without an
+  expiry (a BFF's key ring). The platform host's consistency checks hold Redis's and RabbitMQ's memory to their
+  containers' limits.
+
 ## [0.4.4] - 2026-12-02
 
 **The foundation's audit, third part: an account's security, and the API described whole.**
