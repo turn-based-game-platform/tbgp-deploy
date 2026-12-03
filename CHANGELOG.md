@@ -29,6 +29,10 @@ service versions that ship together, cut as a tag of this repository.
   once with the administrator's password given to it, and Seq makes the token. The release check runs it twice, and
   the E2E suite reads the result from Seq.
 
+- **A failed message can be moved back:** RabbitMQ runs its image's plugins and the shovel's
+  (`config/rabbitmq/enabled_plugins`), so an operator moves a message its consumer failed past every retry from its
+  `_error` queue back to the consumer ("Move messages" of the management UI), with its id and headers.
+
 ### Fixed
 
 - **Redis keeps under its container's limit:** it did not see the limit (128 MB), and told none it would have grown

@@ -19,6 +19,7 @@ compose.local.yaml                   # builds the services' images from their re
 config/postgres/initdb/              # one database + one user per service (runs on an empty volume)
 config/redis/redis.conf              # behaviour; the password is included from a secret file
 config/rabbitmq/10-memory.conf       # the broker's memory limit, the container's own (it does not see it)
+config/rabbitmq/enabled_plugins      # the image's plugins and the shovel's: a failed message moved back from _error
 config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
 config/seq/                          # Seq's setup: templates/ (signals, workspace, dashboard, retention) and setup.sh
 config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeouts, headers, Docker's DNS

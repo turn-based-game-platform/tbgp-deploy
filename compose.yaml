@@ -112,6 +112,9 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
       - ./config/rabbitmq/10-memory.conf:/etc/rabbitmq/conf.d/10-memory.conf:ro
+      # The image's plugins and the shovel's: an operator moves a failed message from its _error queue back to its
+      # consumer's ("Move messages" of the management UI).
+      - ./config/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
