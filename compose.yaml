@@ -185,6 +185,8 @@ services:
       - "127.0.0.1:80:80"
       # The log viewer, for an operator on this machine.
       - "127.0.0.1:5342:5342"
+      # The processes' API documents and their pages, for an operator on this machine.
+      - "127.0.0.1:5343:5343"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
       interval: 5s

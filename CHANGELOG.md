@@ -7,6 +7,15 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Added
+
+- **The processes' API documents, for an operator on the machine:** each process publishes its document and the page
+  that reads it (`Diagnostics:ApiDocument` on in each environment file; an exception's stack stays out of its answers),
+  and the edge routes them on a port of its own, 5343, on the loopback alone — the platform's port routes none of them.
+  Each process under a host of its own: `localhost` and `admin.localhost` lead to the BFFs, whose page calls their API
+  with the session signed in on port 80; `auth.localhost`, `chat.localhost`, `game.localhost`, `notification.localhost`
+  to the services, read only. The release check's E2E suite holds both sides (`E2E_API_DOCUMENTS`).
+
 ## [0.4.4] - 2026-12-02
 
 **The foundation's audit, third part: an account's security, and the API described whole.**

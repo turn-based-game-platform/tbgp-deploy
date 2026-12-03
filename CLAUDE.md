@@ -89,7 +89,9 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; the platform host's E2E suite
   reads Seq's settings besides, for the local stack, where no network holds it in.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge publishes
-  the platform (port 80) and the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits), the email
+  the platform (port 80), the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits) and the processes'
+  API documents and their pages (5343 — `templates/api-documents.conf.template`, no limits: each process under a host
+  of its own, the BFFs' with their `/api`, so a BFF's page calls it with the session signed in on port 80), the email
   provider's stub its journal (5400 — the E2E suite reads it).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a
   server's own in its overlay) and only the paths a browser needs; any other path is a 404 — a new published path is
@@ -115,7 +117,8 @@ the email stub's) can take Docker Desktop's engine down. Each .NET image declare
 asks its own `/ready` (the image has no shell for anything else) — so `--wait` returns once every container is ready,
 and a BFF starts once the identity provider is.
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
-`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`, Seq `http://localhost:5342`).
+`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`, Seq `http://localhost:5342`, the API
+documents' port `http://localhost:5343`).
 
 ## The release check (CI)
 `.github/workflows/release-check.yml` runs on every pull request to `main` (a change of the documents alone —
@@ -129,8 +132,9 @@ closed: the images come from GHCR with the run's own token (`packages: read` —
 repository read access in its settings), the host with a token of a GitHub App installed on the host alone with the
 right to read its contents (`actions/create-github-app-token`: the variable `HOST_READER_CLIENT_ID`, the secret
 `HOST_READER_KEY`; the token reads the host only and expires within the hour; once the repositories are public the App
-goes). The services' scenario matrix is not run here — no process publishes an API document (`Diagnostics:ApiDocument` off
-in every environment file, `Diagnostics:StackTraces` too); the local stack runs it.
+goes). The services' scenario matrix is not run here — it reads each process's document on the process's own port, which
+only the local stack publishes (here the edge's port for an operator routes the documents, and no process puts an
+exception's stack into its answer: `Diagnostics:StackTraces` off in every environment file); the local stack runs it.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
 running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials

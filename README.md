@@ -50,9 +50,10 @@ NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d -
 
 The platform answers at `http://localhost` (the player app), `http://auth.localhost` (sign-in and registration) and
 `http://admin.localhost` (the admin app) — a browser finds every `*.localhost` name on this machine by itself. The log
-viewer (Seq) is at `http://localhost:5342`, the email provider's stub — nothing is ever sent — at
-`http://localhost:5400` (every email in its journal, `/__admin/requests`). Nothing else is published, and only on this
-machine's loopback. The local owner is `owner@test.com` / `local-dev-passphrase`; a new player confirms the address by the link
+viewer (Seq) is at `http://localhost:5342`, the processes' API documents and their pages at
+`http://localhost:5343/scalar/v1` (each process under a host of its own — below), the email provider's stub — nothing
+is ever sent — at `http://localhost:5400` (every email in its journal, `/__admin/requests`). Nothing else is published,
+and only on this machine's loopback. The local owner is `owner@test.com` / `local-dev-passphrase`; a new player confirms the address by the link
 in the stub's journal.
 
 ## Versions
@@ -88,8 +89,9 @@ read-only file system, on the internal network only, with 30 seconds to finish i
 its own health check — the process asks its own `/ready` — so `docker compose up --wait` returns once every one is
 ready, and a BFF starts once the identity provider is. They reach the
 identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
-a browser and a service; they trust the edge alone for a client's address and scheme; none publishes its API document
-or puts an exception's stack into its answer (`Diagnostics` off in each environment file). The email provider's stub runs
+a browser and a service; they trust the edge alone for a client's address and scheme; each publishes its API document,
+which only the edge's port for an operator routes, and none puts an exception's stack into its answer (`Diagnostics` in
+each environment file). The email provider's stub runs
 the Identity Service's own mappings as an image of that service. A process gets from its environment file and from
 `compose.yaml` (the platform's version for the BFFs) the very keys the development stack gives it, the edge's trust the
 one addition, and every one shares Production and the server's processor count — the platform host's tests check both
@@ -131,7 +133,10 @@ avatars, the sign-in and the notification hub on the two apps; the account pages
 revocation endpoints and the discovery document on the identity host. Everything else is a 404, the processes' own
 `/health`, `/ready`, `/version` and API documents among them. Inside the network the identity host's name leads to the
 edge as well, so a BFF or a service reaches the identity provider by the address a browser uses. On a port of its own,
-5342, it publishes the log viewer for an operator on the machine.
+5342, it publishes the log viewer for an operator on the machine, and on 5343 the processes' API documents and their
+pages (`/openapi/v1.json`, `/scalar/v1`): the apps' hosts lead to their BFFs, whose page calls their API with the
+session signed in on port 80 (a cookie does not tell ports apart), `auth.localhost` to the Identity Service, and
+`chat.localhost`, `game.localhost`, `notification.localhost` to the other services, read only.
 
 On every answer it says `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` — nothing is indexed until the
 platform opens. A body is at most 1 MB, a slow client is cut after 10 seconds, and one address gets 30 requests a second

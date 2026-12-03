@@ -12,9 +12,10 @@
   "Auth": {
     "Authority": "http://auth.localhost"
   },
-  // What the process shows a developer — the API document, an exception's stack in its answer: nothing in a release.
+  // What the process shows a developer: its API document, which only the edge's port for an operator routes; never an
+  // exception's stack in its answer.
   "Diagnostics": {
-    "ApiDocument": false,
+    "ApiDocument": true,
     "StackTraces": false
   },
   "Serilog": {

@@ -85,6 +85,7 @@ jobs:
           E2E_IDENTITY: http://auth.localhost
           E2E_RESEND_STUB: http://localhost:5400
           E2E_SEQ: http://localhost:5342
+          E2E_API_DOCUMENTS: http://localhost:5343
         run: dotnet test tests/Platform.E2E.Tests --no-build --configuration Release --logger "console;verbosity=normal"
 
       - name: Show the containers and their logs
