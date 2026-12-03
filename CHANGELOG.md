@@ -15,6 +15,9 @@ service versions that ship together, cut as a tag of this repository.
   Each process under a host of its own: `localhost` and `admin.localhost` lead to the BFFs, whose page calls their API
   with the session signed in on port 80; `auth.localhost`, `chat.localhost`, `game.localhost`, `notification.localhost`
   to the services, read only. The release check's E2E suite holds both sides (`E2E_API_DOCUMENTS`).
+- **The log viewer's health is checked:** Seq answers its own health endpoint, so `up --wait` and a deploy see whether
+  the logs are taken; the processes still start on its start alone — their Seq sink keeps the first lines and sends
+  them once it answers, and the platform does not wait on its log viewer.
 
 ## [0.4.4] - 2026-12-02
 

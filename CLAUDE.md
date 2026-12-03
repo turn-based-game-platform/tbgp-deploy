@@ -86,7 +86,8 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   what does nothing but what this repository's files say may: nginx (its configuration names only the platform's own
   containers) and the email provider's stub (it answers by its mappings, which the Identity Service's tests keep free
   of a proxy or a webhook). Anything whose own settings could call out (Seq: its update checks and reports, kept in its
-  data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; the platform host's E2E suite
+  data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; its health is checked (its own
+  `/health`), while the processes start on its start alone — a log viewer's outage keeps nothing down; the platform host's E2E suite
   reads Seq's settings besides, for the local stack, where no network holds it in.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge publishes
   the platform (port 80), the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits) and the processes'

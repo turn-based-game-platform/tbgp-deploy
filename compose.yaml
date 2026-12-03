@@ -155,6 +155,14 @@ services:
     # The internal network alone: the services send it their logs there, and the edge publishes its viewer (and its
     # API) - a published port of its own would need the edge network, which has a route out. Whatever its own settings
     # say (its update checks and reports, off by default), it can call nowhere.
+    # Its own health endpoint, anonymous with a sign-in on too: `up --wait` and the deploy see whether the logs are taken.
+    # The processes start on its start alone - their Seq sink keeps the first lines and sends them once it answers, and
+    # the platform does not wait on its log viewer.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     mem_limit: 768m
     networks: [internal]
     restart: unless-stopped
