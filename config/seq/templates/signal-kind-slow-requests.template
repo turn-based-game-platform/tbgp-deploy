@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Slow requests",
+  "Description": "HTTP requests slower than the processes' threshold (SlowRequests:Threshold)",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "SourceContext = 'Serilog.AspNetCore.RequestLoggingMiddleware' and @Level = 'Warning'",
+      "FilterNonStrict": "SourceContext = 'Serilog.AspNetCore.RequestLoggingMiddleware' and @Level = 'Warning'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

@@ -20,6 +20,7 @@ config/postgres/initdb/              # one database + one user per service (runs
 config/redis/redis.conf              # behaviour; the password is included from a secret file
 config/rabbitmq/10-memory.conf       # the broker's memory limit, the container's own (it does not see it)
 config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
+config/seq/                          # Seq's setup: templates/ (signals, workspace, dashboard, retention) and setup.sh
 config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeouts, headers, Docker's DNS
 config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
 environment/                         # each process's environment file for localhost (throwaway values and keys)
@@ -89,6 +90,19 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; its health is checked (its own
   `/health`), while the processes start on its start alone — a log viewer's outage keeps nothing down; the platform host's E2E suite
   reads Seq's settings besides, for the local stack, where no network holds it in.
+- **The log viewer is set up as code:** `seq-setup`, a one-shot container (seqcli, as Seq's user `seq`, which owns its
+  data folder; the profile `setup`, so `up` never starts it), runs `config/seq/setup.sh` once Seq is healthy, run on its
+  own after `up` — `docker compose run --rm seq-setup`, by a deploy and the release check: `up --wait` takes a one-shot
+  container's end by its timing (Compose 5.8 fails the whole start on one that ends at once, 5.7 counts even a failure
+  as done), and the run's own exit code is the answer. It imports `config/seq/templates` —
+  Seq's signals by service, layer, kind and level, the workspace and the dashboard `Platform`, the retention (below
+  Information a day, Information 14 days, everything else 30; never past 30: the client's address is in the request
+  lines) — and removes a retention policy made by hand. seqcli's state, which entity each template made, lives in
+  Seq's data (`/data/setup`), so an import again updates and never duplicates; a template's file name is its identity
+  there — renamed, it makes a new entity. Where Seq asks for a sign-in, the setup makes its API key once with the
+  secret `seq-admin-password` — empty here, a server's overlay gives its file, as for every secret — and keeps the token
+  Seq made beside the state. The release check runs it twice; the platform host's E2E suite reads the result from Seq.
+  The platform host's AppHost mounts this folder and runs the same at its every start.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge publishes
   the platform (port 80), the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits) and the processes'
   API documents and their pages (5343 — `templates/api-documents.conf.template`, no limits: each process under a host
@@ -111,6 +125,7 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 docker compose config --quiet
 docker compose up -d --wait                       # the released images (after docker login ghcr.io)
 NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait   # a service's change
+docker compose run --rm seq-setup                 # Seq's setup, as a deploy runs it
 docker compose down --volumes
 ```
 Build the overlay's images one at a time (`docker compose … build <service>`): its seven builds at once (six .NET and
@@ -124,7 +139,8 @@ documents' port `http://localhost:5343`).
 ## The release check (CI)
 `.github/workflows/release-check.yml` runs on every pull request to `main` (a change of the documents alone —
 `*.md`, `.github/assets/`, `LICENSE` — runs nothing) and by hand: on the runner it brings the platform up
-as `compose.yaml` pins it (`up --wait`), checks out the platform host at `E2E_REVISION`, builds its E2E suite (a black
+as `compose.yaml` pins it (`up --wait`), runs Seq's setup twice, as a deploy runs it, checks out the platform host at
+`E2E_REVISION`, builds its E2E suite (a black
 box — no project reference, packages of nuget.org) with the SDK the host's `global.json` names — built and run from the
 host's folder, since `dotnet` looks for that file from the folder it runs in and the runner carries newer SDKs — and
 runs it through the edge; on a failure it prints the containers'

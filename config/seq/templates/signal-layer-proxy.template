@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Proxy",
+  "Description": "The BFFs' reverse proxy's lines (YARP)",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'Yarp')",
+      "FilterNonStrict": "StartsWith(SourceContext, 'Yarp')"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Layer",
+  "OwnerId": null
+}

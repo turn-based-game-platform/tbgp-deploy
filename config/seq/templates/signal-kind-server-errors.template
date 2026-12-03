@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Server errors",
+  "Description": "HTTP requests answered with a 5xx",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "SourceContext = 'Serilog.AspNetCore.RequestLoggingMiddleware' and StatusCode >= 500",
+      "FilterNonStrict": "SourceContext = 'Serilog.AspNetCore.RequestLoggingMiddleware' and StatusCode >= 500"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

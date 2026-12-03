@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "User BFF",
+  "Description": "The player app's backend's lines",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "Application = 'TurnBasedGame.UserBffService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.UserBffService.Api'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Service",
+  "OwnerId": null
+}

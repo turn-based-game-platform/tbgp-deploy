@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Identity provider",
+  "Description": "OpenIddict's lines: the Identity Service's server, the BFFs' client",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'OpenIddict')",
+      "FilterNonStrict": "StartsWith(SourceContext, 'OpenIddict')"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Layer",
+  "OwnerId": null
+}

@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Below Information",
+  "Description": "Debug and Verbose lines, kept a day",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "@Level in ['Verbose', 'Debug']",
+      "FilterNonStrict": "@Level in ['Verbose', 'Debug']"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Level",
+  "OwnerId": null
+}

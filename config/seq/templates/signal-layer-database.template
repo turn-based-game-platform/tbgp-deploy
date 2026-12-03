@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Database",
+  "Description": "EF Core's and the PostgreSQL driver's lines",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'Microsoft.EntityFrameworkCore') or StartsWith(SourceContext, 'Npgsql')",
+      "FilterNonStrict": "StartsWith(SourceContext, 'Microsoft.EntityFrameworkCore') or StartsWith(SourceContext, 'Npgsql')"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Layer",
+  "OwnerId": null
+}

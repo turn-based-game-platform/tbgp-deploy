@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Requests",
+  "Description": "One line per HTTP request: its method, path, status, time and the client's address",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "SourceContext = 'Serilog.AspNetCore.RequestLoggingMiddleware'",
+      "FilterNonStrict": "SourceContext = 'Serilog.AspNetCore.RequestLoggingMiddleware'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

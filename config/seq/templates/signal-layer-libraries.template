@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Platform libraries",
+  "Description": "Lines of the platform's shared libraries: commands, consumed messages, scheduled jobs, the BFFs' mechanics",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'Platform.Shared.')",
+      "FilterNonStrict": "StartsWith(SourceContext, 'Platform.Shared.')"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Layer",
+  "OwnerId": null
+}

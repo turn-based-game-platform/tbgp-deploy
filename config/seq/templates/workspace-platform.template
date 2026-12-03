@@ -1,0 +1,40 @@
+{
+  "$entity": "workspace",
+  "Title": "Platform",
+  "Description": "The platform's signals by service, layer, kind and level, and its dashboard",
+  "OwnerId": null,
+  "IsProtected": false,
+  "DefaultSignalExpression": null,
+  "Content": {
+    "SignalIds": [
+      ref("signal-service-identity.template"),
+      ref("signal-service-chat.template"),
+      ref("signal-service-game.template"),
+      ref("signal-service-notification.template"),
+      ref("signal-service-user-bff.template"),
+      ref("signal-service-admin-bff.template"),
+      ref("signal-layer-our-code.template"),
+      ref("signal-layer-libraries.template"),
+      ref("signal-layer-aspnetcore.template"),
+      ref("signal-layer-database.template"),
+      ref("signal-layer-bus.template"),
+      ref("signal-layer-proxy.template"),
+      ref("signal-layer-identity-provider.template"),
+      ref("signal-layer-scheduler.template"),
+      ref("signal-kind-requests.template"),
+      ref("signal-kind-slow-requests.template"),
+      ref("signal-kind-server-errors.template"),
+      ref("signal-kind-consumed-messages.template"),
+      ref("signal-kind-bus-failures.template"),
+      ref("signal-kind-business-lines.template"),
+      ref("signal-kind-scheduled-jobs.template"),
+      ref("signal-level-below-information.template"),
+      ref("signal-level-information.template")
+    ],
+    "QueryIds": [],
+    "DashboardIds": [
+      ref("dashboard-platform.template")
+    ],
+    "ViewIds": []
+  }
+}

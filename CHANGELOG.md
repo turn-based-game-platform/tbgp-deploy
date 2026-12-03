@@ -18,6 +18,16 @@ service versions that ship together, cut as a tag of this repository.
 - **The log viewer's health is checked:** Seq answers its own health endpoint, so `up --wait` and a deploy see whether
   the logs are taken; the processes still start on its start alone — their Seq sink keeps the first lines and sends
   them once it answers, and the platform does not wait on its log viewer.
+- **The log viewer is set up as code** (`config/seq`): once the platform is up, a one-shot container run on its own
+  (`docker compose run --rm seq-setup` — never by `up`, whose `--wait` takes a one-shot's end by its timing) imports
+  Seq's signals — by service, by layer (the platform's code, its libraries, the database,
+  the bus, the proxy, the identity provider, the scheduler), by kind (requests, slow ones, server errors, consumed
+  messages, the bus's failures, business lines, scheduled jobs), by level —, a workspace and a dashboard, and how long
+  it keeps a line: below Information a day, Information 14 days (the request lines, the client's address among them),
+  everything else 30 days; a retention policy made by hand is removed. An import again updates what the last one made
+  and never makes a second: its state lives in Seq's own data. Where Seq asks for a sign-in, the setup makes its API key
+  once with the administrator's password given to it, and Seq makes the token. The release check runs it twice, and
+  the E2E suite reads the result from Seq.
 
 ### Fixed
 

@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Consumed messages",
+  "Description": "One line per message a consumer took off the bus: its type, id and time",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "SourceContext = 'Platform.Shared.Messaging.ConsumeLog'",
+      "FilterNonStrict": "SourceContext = 'Platform.Shared.Messaging.ConsumeLog'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

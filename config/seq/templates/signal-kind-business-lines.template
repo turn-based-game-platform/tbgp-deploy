@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Business lines",
+  "Description": "What happened in the product, as the services tell it: a ban, a game ended, an email sent",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'TurnBasedGame.') and @Level = 'Information'",
+      "FilterNonStrict": "StartsWith(SourceContext, 'TurnBasedGame.') and @Level = 'Information'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Scheduled jobs",
+  "Description": "The runs of the scheduled jobs, each a trace of its own",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "SourceContext = 'Platform.Shared.Infrastructure.Scheduling.JobLoggingMiddleware'",
+      "FilterNonStrict": "SourceContext = 'Platform.Shared.Infrastructure.Scheduling.JobLoggingMiddleware'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

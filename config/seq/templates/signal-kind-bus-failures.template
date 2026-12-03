@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Bus failures",
+  "Description": "The bus's errors: a message its consumer failed past its retries, a broker out of reach",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'MassTransit') and @Level in ['Error', 'Fatal']",
+      "FilterNonStrict": "StartsWith(SourceContext, 'MassTransit') and @Level in ['Error', 'Fatal']"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Kind",
+  "OwnerId": null
+}

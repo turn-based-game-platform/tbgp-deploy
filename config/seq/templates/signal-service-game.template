@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Game",
+  "Description": "The Game Service's lines",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "Application = 'TurnBasedGame.GameService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.GameService.Api'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Service",
+  "OwnerId": null
+}

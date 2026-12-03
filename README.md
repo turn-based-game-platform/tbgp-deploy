@@ -35,9 +35,10 @@ Docker with Compose v2. Nothing else: no SDK.
 
 ```
 docker compose up -d --wait
+docker compose run --rm seq-setup
 ```
 
-The services' images live in GHCR and are private while their repositories are: `docker login ghcr.io` first, with a
+The second line sets the log viewer up — its signals, workspace, dashboard and retention (below). The services' images live in GHCR and are private while their repositories are: `docker login ghcr.io` first, with a
 token that may read packages (`read:packages`).
 
 To check a change of a service before it is merged, its image is built from its repository, checked out beside this
@@ -112,6 +113,7 @@ data too.
 | RabbitMQ | `rabbitmq:4.3-management` | Its own user from a secret file; a fixed node name, so its data stays its own across containers |
 | Object storage | `dxflrs/garage` | Garage, S3-compatible, one node set up at start; its key from its environment file; no capability, a read-only file system |
 | Seq | `datalust/seq` | The logs of every service; on the internal network alone, its viewer published by the edge; on `localhost` without a sign-in |
+| Seq's setup | `datalust/seqcli` | One-shot, run on its own once the platform is up (`docker compose run --rm seq-setup`): imports Seq's signals, workspace, dashboard and retention from `config/seq` — below Information a day, Information 14 days, everything else 30 |
 
 Every image is pinned by tag and digest, the tag being the version the services' tests and the development stack run,
 and runs with the environment the development stack gives it, the credentials aside — the platform host's tests check

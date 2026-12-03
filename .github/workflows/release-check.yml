@@ -77,6 +77,11 @@ jobs:
       - name: Start the platform
         run: docker compose up -d --wait --wait-timeout 300
 
+      # Seq's setup runs on its own, as a deploy runs it - and a second time, as every later deploy does: the E2E suite
+      # reads that Seq holds each piece of it once.
+      - name: Set up the log viewer, and again
+        run: docker compose run --rm seq-setup && docker compose run --rm seq-setup
+
       - name: Run the E2E suite through the edge
         working-directory: host
         env:

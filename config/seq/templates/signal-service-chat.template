@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Chat",
+  "Description": "The Chat Service's lines",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "Application = 'TurnBasedGame.ChatService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.ChatService.Api'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Service",
+  "OwnerId": null
+}

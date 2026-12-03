@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Information",
+  "Description": "Information lines, kept 14 days - the request lines with the client's address among them",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "@Level = 'Information'",
+      "FilterNonStrict": "@Level = 'Information'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Level",
+  "OwnerId": null
+}

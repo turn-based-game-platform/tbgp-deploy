@@ -167,6 +167,35 @@ services:
     networks: [internal]
     restart: unless-stopped
 
+  # Seq's own configuration as code - its signals, workspace, dashboard and retention policies, config/seq/templates -
+  # imported by a one-shot container (config/seq/setup.sh) once Seq is healthy. Its state lives in Seq's data, kept and
+  # lost with what it describes. Run on its own after `up` (`docker compose run --rm seq-setup`: a deploy, the release
+  # check), never by `up`: `up --wait` takes a one-shot container's end by its timing (Compose 5.8 fails the start on
+  # one that ends at once), and its own exit code is the answer wanted. A failure keeps nothing down.
+  seq-setup:
+    profiles: [setup]
+    image: datalust/seqcli:2026.2.02708@sha256:d2706752e8ac0d47186451448269a04056442ac2983df4545b5a7e7ba94e5dd3
+    entrypoint: ["sh", "/setup/setup.sh"]
+    # Not root: the owner of Seq's data folder, as Seq's image makes it (its user `seq`), so it writes its state there.
+    user: "999:999"
+    environment:
+      SEQCLI_CONNECTION_SERVERURL: http://seq
+    # Where Seq asks for a sign-in (a server's file), its administrator's password; empty here.
+    secrets:
+      - seq-admin-password
+    volumes:
+      - ./config/seq:/setup:ro
+      - seq-data:/seqdata
+    depends_on:
+      seq: {condition: service_healthy}
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    networks: [internal]
+
   # The edge: the one way into the platform, on this machine's loopback. It routes the player app, the identity
   # provider and the admin app by host name - their names from the environment, filled into its configuration at start
   # - and only the paths a browser needs. Inside the network the identity provider's public name leads here too, so a
@@ -344,6 +373,8 @@ secrets:
     file: ./secrets/redis-auth.conf
   rabbitmq-credentials.conf:
     file: ./secrets/rabbitmq-credentials.conf
+  seq-admin-password:
+    file: ./secrets/seq-admin-password
   # Each process's environment file - its addresses, connection strings, secrets and keys - read over its
   # appsettings.json from /run/secrets/environment.json.
   identity-environment:
