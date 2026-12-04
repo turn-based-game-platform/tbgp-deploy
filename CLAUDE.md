@@ -27,6 +27,7 @@ config/nginx/templates/              # its hosts and their paths; the host names
 environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 scripts/pin-images.ps1               # pins each service's image by the digest its release reported, and the E2E suite
+scripts/tests/pin-images-rehearsal.ps1  # its rehearsal on made-up releases, gh a stand-in - run after any change of it
 scripts/release-notes.ps1            # a platform release's page, made of this repository's files at its tag
 .github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
 .github/workflows/release.yml        # a new signed tag gets its release page on GitHub
@@ -47,8 +48,10 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   annotated tag `vX.Y.Z` on its release, its message naming every image it pushed by digest (`image <name>@<digest>`,
   one line each — the Identity Service's names the email stub too); the script reads each service's newest release
   (`-Release` picks another) through `gh` and writes `<name>:<version>@<digest>` — the digest as the release reported
-  it, never looked up by tag in the registry, where a tag can move. Every image of the platform's own ends up pinned, or
-  it writes nothing; `-WhatIf` shows the pins without writing. It pins the E2E suite that checks the release the same
+  it, never looked up by tag in the registry, where a tag can move. Every image of the platform's own is pinned by a
+  release read in the same run — one a tag left out would keep an earlier release's digest — or it writes nothing;
+  `-WhatIf` shows the pins without writing. Its rehearsal (`scripts/tests/pin-images-rehearsal.ps1`, a stand-in `gh`)
+  runs after any change of it. It pins the E2E suite that checks the release the same
   way: the full hash of the platform host's newest `main` commit (`-E2ERevision` picks another) as `E2E_REVISION` in
   the release check's workflow — a release is checked by the suite of its time, and new tests reach the check only by a
   commit here, whose pull request runs them on the current images.
@@ -83,6 +86,12 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **Data:** a named volume per piece, mounted at the folder its image declares its volume (mounted elsewhere, every
   start leaves an anonymous volume behind). An image that runs as root and has nothing to drop to (Garage) runs with no
   capability, a read-only file system and no new privileges.
+- **The object storage's one key keeps to the platform's one bucket:** Garage makes the bucket at its start (its default
+  bucket, `GARAGE_DEFAULT_BUCKET` — the Identity Service's, `identity-service`, which the platform host's consistency
+  checks hold to the service's own name) and the key; once the platform is up, Garage's own CLI in its container takes
+  the key's right to create buckets (`docker compose exec -T storage /garage key deny --create-bucket 'default access
+  key'`) — a deploy, the release check and the local script run it; the right stays taken across restarts. A second
+  service with a bucket gets a key of its own then.
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic. Docker
   publishes no port from an internal network, so what publishes one joins `edge`, which has a route out — and only
   what does nothing but what this repository's files say may: nginx (its configuration names only the platform's own

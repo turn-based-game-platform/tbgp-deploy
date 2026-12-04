@@ -36,6 +36,16 @@ service versions that ship together, cut as a tag of this repository.
   line (14 days), a failed one 30 days, the metrics 14 days; each service's signal finds its spans too, and the signal
   `Spans` all of them. A process ships them once it runs on the platform's libraries that do.
 
+- **The object storage's key keeps to its bucket:** the storage makes the one bucket of the platform itself (the
+  Identity Service's, its default bucket), which the service only finds at start; once the platform is up, Garage's own
+  CLI takes the key's right to create buckets (`/garage key deny --create-bucket 'default access key'`), and it stays
+  taken across the storage's restarts — the key reaches that bucket alone. A deploy does it and says so; the release
+  check does it and reads Garage's account of the key.
+- **`scripts/pin-images.ps1` refuses an incomplete release:** a service's tag that names fewer images than the release
+  runs left an image pinned by an earlier release at its old digest — beside a newer service — where only an image with
+  no digest at all was refused. Every image of the platform's own is now one a release read in the same run names. Its
+  rehearsal, `scripts/tests/pin-images-rehearsal.ps1`, runs it on made-up releases with a stand-in `gh`.
+
 - **A failed message can be moved back:** RabbitMQ runs its image's plugins and the shovel's
   (`config/rabbitmq/enabled_plugins`), so an operator moves a message its consumer failed past every retry from its
   `_error` queue back to the consumer ("Move messages" of the management UI), with its id and headers.

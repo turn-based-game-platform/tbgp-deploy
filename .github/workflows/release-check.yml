@@ -82,6 +82,12 @@ jobs:
       - name: Set up the log viewer, and again
         run: docker compose run --rm seq-setup && docker compose run --rm seq-setup
 
+      # As a deploy does: the storage's key keeps to its bucket. Garage's own account of the key says it took.
+      - name: Take the storage key's right to create buckets
+        run: |
+          docker compose exec -T storage /garage key deny --create-bucket 'default access key'
+          docker compose exec -T storage /garage key info 'default access key' | grep -E 'Can create buckets:\s+false'
+
       - name: Run the E2E suite through the edge
         working-directory: host
         env:
