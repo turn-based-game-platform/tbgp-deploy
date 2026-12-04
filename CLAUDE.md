@@ -86,12 +86,11 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **Data:** a named volume per piece, mounted at the folder its image declares its volume (mounted elsewhere, every
   start leaves an anonymous volume behind). An image that runs as root and has nothing to drop to (Garage) runs with no
   capability, a read-only file system and no new privileges.
-- **The object storage's one key keeps to the platform's one bucket:** Garage makes the bucket at its start (its default
-  bucket, `GARAGE_DEFAULT_BUCKET` — the Identity Service's, `identity-service`, which the platform host's consistency
-  checks hold to the service's own name) and the key; once the platform is up, Garage's own CLI in its container takes
-  the key's right to create buckets (`docker compose exec -T storage /garage key deny --create-bucket 'default access
-  key'`) — a deploy, the release check and the local script run it; the right stays taken across restarts. A second
-  service with a bucket gets a key of its own then.
+- **The object storage's key creates no bucket once the platform is up:** each service makes its own bucket at start
+  with the key Garage sets up; then Garage's own CLI in its container takes the key's right to create buckets
+  (`docker compose exec -T storage /garage key deny --create-bucket 'default access key'`) — a deploy, the release check
+  and the local script run it; the right stays taken across restarts, and the key reaches the buckets made by then
+  alone. A second service with a bucket gets a key of its own then.
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic. Docker
   publishes no port from an internal network, so what publishes one joins `edge`, which has a route out — and only
   what does nothing but what this repository's files say may: nginx (its configuration names only the platform's own

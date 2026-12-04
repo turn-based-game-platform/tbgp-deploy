@@ -125,18 +125,15 @@ services:
     networks: [internal]
     restart: unless-stopped
 
-  # The object storage: Garage, S3-compatible, one node set up at start with one access key and the one bucket of the
-  # platform, the Identity Service's (its default bucket - the key reads and writes there; the service finds it at
-  # start). Garage gives that key the right to create buckets too, which no service needs: once the platform is up, a
-  # deploy and the release check take it, by Garage's own CLI in this container (`/garage key deny --create-bucket
-  # 'default access key'`) - it stays taken across restarts. Its secrets come from its environment file - Garage reads
-  # the S3 key from nowhere else. Its image has no shell and runs as root: no capability, a read-only file system, no new
-  # privileges.
+  # The object storage: Garage, S3-compatible, one node set up at start with one access key, which may create buckets
+  # until the platform is up: each service makes its own at start. Then a deploy and the release check take that right,
+  # by Garage's own CLI in this container (`/garage key deny --create-bucket 'default access key'`) - it stays taken
+  # across restarts, and the key reaches the buckets made before alone. Its secrets come from its environment file -
+  # Garage reads the S3 key from nowhere else. Its image has no shell and runs as root: no capability, a read-only file
+  # system, no new privileges.
   storage:
     image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
-    command: ["/garage", "server", "--single-node", "--default-bucket"]
-    environment:
-      GARAGE_DEFAULT_BUCKET: identity-service
+    command: ["/garage", "server", "--single-node", "--default-access-key"]
     env_file: ./secrets/garage.env
     volumes:
       - storage-data:/var/lib/garage
