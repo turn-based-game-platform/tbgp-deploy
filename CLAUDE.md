@@ -96,9 +96,11 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   own after `up` — `docker compose run --rm seq-setup`, by a deploy and the release check: `up --wait` takes a one-shot
   container's end by its timing (Compose 5.8 fails the whole start on one that ends at once, 5.7 counts even a failure
   as done), and the run's own exit code is the answer. It imports `config/seq/templates` —
-  Seq's signals by service, layer, kind and level, the workspace and the dashboard `Platform`, the retention (below
-  Information a day, Information 14 days, everything else 30; never past 30: the client's address is in the request
-  lines) — and removes a retention policy made by hand. seqcli's state, which entity each template made, lives in
+  Seq's signals by service, layer, kind and level (a service's finds its spans too, `Spans` every span), the workspace,
+  the dashboards `Platform` (the lines) and `Load` (the processes' metrics), the retention (below Information a day,
+  Information and a span that ended well 14 days, everything else 30 — never past 30: the client's address is in the
+  request lines; the metrics 14 days) — and removes a retention policy made by hand. The processes ship their spans and
+  metrics to the same Seq (`Telemetry:Endpoint` in each environment file, its OpenTelemetry endpoint `/ingest/otlp`). seqcli's state, which entity each template made, lives in
   Seq's data (`/data/setup`), so an import again updates and never duplicates; a template's file name is its identity
   there — renamed, it makes a new entity. Where Seq asks for a sign-in, the setup makes its API key once with the
   secret `seq-admin-password` — empty here, a server's overlay gives its file, as for every secret — and keeps the token

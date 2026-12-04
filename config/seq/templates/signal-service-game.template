@@ -1,13 +1,13 @@
 {
   "$entity": "signal",
   "Title": "Game",
-  "Description": "The Game Service's lines",
+  "Description": "The Game Service's lines and spans",
   "Filters": [
     {
       "Description": null,
       "DescriptionIsExcluded": false,
-      "Filter": "Application = 'TurnBasedGame.GameService.Api'",
-      "FilterNonStrict": "Application = 'TurnBasedGame.GameService.Api'"
+      "Filter": "Application = 'TurnBasedGame.GameService.Api' or @Resource.service.name = 'TurnBasedGame.GameService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.GameService.Api' or @Resource.service.name = 'TurnBasedGame.GameService.Api'"
     }
   ],
   "Columns": [],

@@ -1,13 +1,13 @@
 {
   "$entity": "signal",
   "Title": "Admin BFF",
-  "Description": "The admin app's backend's lines",
+  "Description": "The admin app's backend's lines and spans",
   "Filters": [
     {
       "Description": null,
       "DescriptionIsExcluded": false,
-      "Filter": "Application = 'TurnBasedGame.AdminBffService.Api'",
-      "FilterNonStrict": "Application = 'TurnBasedGame.AdminBffService.Api'"
+      "Filter": "Application = 'TurnBasedGame.AdminBffService.Api' or @Resource.service.name = 'TurnBasedGame.AdminBffService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.AdminBffService.Api' or @Resource.service.name = 'TurnBasedGame.AdminBffService.Api'"
     }
   ],
   "Columns": [],

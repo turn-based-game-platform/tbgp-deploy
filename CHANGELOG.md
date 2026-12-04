@@ -29,6 +29,13 @@ service versions that ship together, cut as a tag of this repository.
   once with the administrator's password given to it, and Seq makes the token. The release check runs it twice, and
   the E2E suite reads the result from Seq.
 
+- **The processes' spans and metrics go to the log viewer** (`Telemetry:Endpoint` in each environment file — Seq's
+  OpenTelemetry endpoint): a request is a trace of its steps — its calls, its database commands, the messages it sent
+  and their consumption —, and the processes' load is a dashboard of its own, `Load` (memory, processor time, requests
+  and their mean time, garbage collections, each by process). A span that ended well is kept as long as an Information
+  line (14 days), a failed one 30 days, the metrics 14 days; each service's signal finds its spans too, and the signal
+  `Spans` all of them. A process ships them once it runs on the platform's libraries that do.
+
 - **A failed message can be moved back:** RabbitMQ runs its image's plugins and the shovel's
   (`config/rabbitmq/enabled_plugins`), so an operator moves a message its consumer failed past every retry from its
   `_error` queue back to the consumer ("Move messages" of the management UI), with its id and headers.

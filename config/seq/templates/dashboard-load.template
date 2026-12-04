@@ -1,0 +1,109 @@
+{
+  "$entity": "dashboard",
+  "OwnerId": null,
+  "Title": "Load",
+  "IsProtected": false,
+  "SignalExpression": null,
+  "Charts": [
+    {
+      "Title": "Memory by process",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Series",
+          "Joins": [],
+          "Measurements": [{ "Value": "max(dotnet.process.memory.working_set) / 1048576", "Label": "MB" }],
+          "Where": null,
+          "SignalExpression": null,
+          "GroupBy": ["@Resource.service.name"],
+          "DisplayStyle": { "Type": "Line", "LineFillToZeroY": true, "LineShowMarkers": false, "BarOverlaySum": false, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 6, "HeightRows": 1 },
+      "Description": "The working set of each process, the most of each interval"
+    },
+    {
+      "Title": "Processor time by process",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Series",
+          "Joins": [],
+          "Measurements": [{ "Value": "sum(dotnet.process.cpu.time)", "Label": "seconds" }],
+          "Where": null,
+          "SignalExpression": null,
+          "GroupBy": ["@Resource.service.name"],
+          "DisplayStyle": { "Type": "Line", "LineFillToZeroY": true, "LineShowMarkers": false, "BarOverlaySum": false, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 6, "HeightRows": 1 },
+      "Description": "The processor time each process took in an interval, user and system together"
+    },
+    {
+      "Title": "Requests by process",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Series",
+          "Joins": [],
+          "Measurements": [{ "Value": "sum(http.server.request.duration.count)", "Label": "requests" }],
+          "Where": "http.route not in ['/ready', '/health']",
+          "SignalExpression": null,
+          "GroupBy": ["@Resource.service.name"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": "The requests each process answered, its probes aside"
+    },
+    {
+      "Title": "Mean request time by process",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Series",
+          "Joins": [],
+          "Measurements": [{ "Value": "sum(http.server.request.duration.sum) / sum(http.server.request.duration.count) * 1000", "Label": "ms" }],
+          "Where": "http.route not in ['/ready', '/health']",
+          "SignalExpression": null,
+          "GroupBy": ["@Resource.service.name"],
+          "DisplayStyle": { "Type": "Line", "LineFillToZeroY": true, "LineShowMarkers": true, "BarOverlaySum": false, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": "How long a request took on average, its probes aside"
+    },
+    {
+      "Title": "Garbage collections by process",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Series",
+          "Joins": [],
+          "Measurements": [{ "Value": "sum(dotnet.gc.collections)", "Label": "collections" }],
+          "Where": null,
+          "SignalExpression": null,
+          "GroupBy": ["@Resource.service.name"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": "The collections of each process's managed heap, every generation together"
+    }
+  ]
+}

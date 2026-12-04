@@ -82,5 +82,9 @@
         "Args": { "serverUrl": "http://seq" }
       }
     }
+  },
+  // Seq again, as the receiver of the process's spans and metrics.
+  "Telemetry": {
+    "Endpoint": "http://seq/ingest/otlp"
   }
 }

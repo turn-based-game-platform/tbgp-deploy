@@ -1,13 +1,13 @@
 {
   "$entity": "signal",
   "Title": "Identity",
-  "Description": "The Identity Service's lines",
+  "Description": "The Identity Service's lines and spans",
   "Filters": [
     {
       "Description": null,
       "DescriptionIsExcluded": false,
-      "Filter": "Application = 'TurnBasedGame.IdentityService.Api'",
-      "FilterNonStrict": "Application = 'TurnBasedGame.IdentityService.Api'"
+      "Filter": "Application = 'TurnBasedGame.IdentityService.Api' or @Resource.service.name = 'TurnBasedGame.IdentityService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.IdentityService.Api' or @Resource.service.name = 'TurnBasedGame.IdentityService.Api'"
     }
   ],
   "Columns": [],
