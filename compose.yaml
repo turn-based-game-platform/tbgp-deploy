@@ -45,8 +45,13 @@ networks:
         - subnet: 10.89.0.0/24
   # What publishes a port (Docker publishes none from an internal network) - and so has a route out. Only what does
   # nothing but what this repository's own files say joins it: the edge (its configuration names only the platform's
-  # own containers) and the email provider's stub (it answers by its mappings, which call nowhere).
+  # own containers), the email provider's stub (it answers by its mappings, which call nowhere) and, where a deployment
+  # runs one, the tunnel's connector (it dials Cloudflare alone). A fixed range, so the connector has a fixed address:
+  # the one the edge believes a client's address from.
   edge:
+    ipam:
+      config:
+        - subnet: 10.89.1.0/24
 
 services:
   postgres:
@@ -246,6 +251,38 @@ services:
     mem_limit: 64m
     restart: unless-stopped
 
+  # The way in from the internet where a deployment runs one: the connector of a Cloudflare tunnel. It dials Cloudflare
+  # itself, so the machine opens no port; Cloudflare hands it the requests for the platform's hosts, and it passes them
+  # to the edge over TLS, which believes the client's address it names (CF-Connecting-IP) from this address alone. Its
+  # routes live at Cloudflare (a tunnel managed there); its token is a file. Off on localhost - a server's overlay turns
+  # it on and gives the token. Its image has no shell: its health is its own `tunnel ready`, which asks its metrics
+  # server - on its loopback only - whether a connection to Cloudflare is up.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run"]
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel-token
+    secrets:
+      - tunnel-token
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      nginx: {condition: service_healthy}
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      edge:
+        ipv4_address: 10.89.1.20
+    mem_limit: 128m
+    restart: unless-stopped
+
   # The email provider's stub: WireMock.Net with the mappings the Identity Service's own tests answer by, as an image of
   # that service's pipeline. Nothing is ever sent; its journal (/__admin/requests) is published on this machine for the
   # E2E suite, which reads the confirmation links there. A server's overlay does not start it. Inside the network it is
@@ -381,6 +418,9 @@ secrets:
     file: ./secrets/rabbitmq-credentials.conf
   seq-admin-password:
     file: ./secrets/seq-admin-password
+  # The tunnel's token, where a deployment runs the tunnel; empty here.
+  tunnel-token:
+    file: ./secrets/tunnel-token
   # Each process's environment file - its addresses, connection strings, secrets and keys - read over its
   # appsettings.json from /run/secrets/environment.json.
   identity-environment:

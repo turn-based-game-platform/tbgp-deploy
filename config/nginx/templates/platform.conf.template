@@ -6,9 +6,15 @@
 # Port 80 inside the network as outside it: a service calls the identity host by the very address a browser uses.
 # (An unprivileged process may bind it: a container lets any user take a low port.)
 
+# Where a deployment has a certificate (a server's overlay mounts /etc/nginx/tls), each server below listens with TLS
+# too: tls/host.conf - port 443 and the certificate - in each host's server, tls/default-server.conf - port 443 by
+# default, which refuses a TLS handshake for any other name - here. On localhost the folder is empty and the edge is
+# plain http. The tunnel's connector reaches the hosts over TLS, so the services see https as the scheme.
+
 # A request by another host name, or by address, finds nothing.
 server {
     listen 80 default_server;
+    include /etc/nginx/tls/default-server*.conf;
     return 404;
 }
 
@@ -16,6 +22,7 @@ server {
 server {
     listen 80;
     server_name ${PLATFORM_HOST};
+    include /etc/nginx/tls/host*.conf;
     set $user_bff user-bff:8080;
 
     location /api/ {
@@ -50,6 +57,7 @@ server {
 server {
     listen 80;
     server_name ${AUTH_HOST};
+    include /etc/nginx/tls/host*.conf;
     set $identity identity:8080;
 
     location ~ ^/(register|register/sent|resend-confirmation|confirm-email|login|login/passkey|login/passkey/request-options|forgot-password|forgot-password/sent|reset-password|restore-email|account/password|account/email|account/email/confirm|account/security|account/security/passkeys/(ask-to-add|ask-to-remove|add|creation-options|remove)|account\.js)$ {
@@ -76,6 +84,7 @@ server {
 server {
     listen 80;
     server_name ${ADMIN_HOST};
+    include /etc/nginx/tls/host*.conf;
     set $admin_bff admin-bff:8080;
 
     location /api/ {

@@ -9,12 +9,28 @@ service versions that ship together, cut as a tag of this repository.
 
 ### Added
 
+- **A way in through a Cloudflare tunnel, where a deployment runs one:** the tunnel's connector (`cloudflared`, the
+  profile `tunnel`, its token a file) dials Cloudflare itself, so the machine opens no port, and passes the requests to
+  the edge over TLS. The edge takes the client's address from the connector alone (`CF-Connecting-IP`, believed from its
+  fixed address on the edge network) - its log, its limits and the services see the client, not the tunnel; and it
+  listens with TLS where a deployment mounts a certificate (`/etc/nginx/tls`), plain http on localhost as before. Off
+  on localhost.
+- **The edge's limits count a client's network:** an IPv4 address, an IPv6 one by its /64, as the services count it -
+  one household or phone holds a whole /64. The access log names the network beside the address.
+- **What every answer tells a browser:** https alone once it reached a host over https (`Strict-Transport-Security`),
+  no framing by another page (`frame-ancestors 'none'`), a body by its declared type only (`nosniff`, once), no page's
+  address sent to another site (`Referrer-Policy: same-origin`).
+- **The edge's own behaviour is checked** (`scripts/tests/edge-check.ps1`, the release check runs it): whose address it
+  takes, the network it counts, the headers every answer carries.
+
 - **The processes' API documents, for an operator on the machine:** each process publishes its document and the page
   that reads it (`Diagnostics:ApiDocument` on in each environment file; an exception's stack stays out of its answers),
   and the edge routes them on a port of its own, 5343, on the loopback alone — the platform's port routes none of them.
   Each process under a host of its own: `localhost` and `admin.localhost` lead to the BFFs, whose page calls their API
   with the session signed in on port 80; `auth.localhost`, `chat.localhost`, `game.localhost`, `notification.localhost`
-  to the services, read only. The release check's E2E suite holds both sides (`E2E_API_DOCUMENTS`).
+  to the services, read only — these local names whatever names the platform serves, so an operator's tunnel reaches
+  them on a server too (there the page only reads: the session is the domain's, over https). The release check's E2E
+  suite holds both sides (`E2E_API_DOCUMENTS`).
 - **The log viewer's health is checked:** Seq answers its own health endpoint, so `up --wait` and a deploy see whether
   the logs are taken; the processes still start on its start alone — their Seq sink keeps the first lines and sends
   them once it answers, and the platform does not wait on its log viewer.

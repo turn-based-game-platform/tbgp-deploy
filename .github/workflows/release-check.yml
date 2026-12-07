@@ -88,6 +88,12 @@ jobs:
           docker compose exec -T storage /garage key deny --create-bucket 'default access key'
           docker compose exec -T storage /garage key info 'default access key' | grep -E 'Can create buckets:\s+false'
 
+      # The edge's own behaviour, which no service shows: the client's address taken from the tunnel's connector alone,
+      # the client's network its limits count, what every answer tells a browser.
+      - name: Check the edge
+        shell: pwsh
+        run: ./scripts/tests/edge-check.ps1
+
       - name: Run the E2E suite through the edge
         working-directory: host
         env:

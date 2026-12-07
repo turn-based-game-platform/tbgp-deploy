@@ -136,23 +136,32 @@ revocation endpoints and the discovery document on the identity host. Everything
 `/health`, `/ready`, `/version` and API documents among them. Inside the network the identity host's name leads to the
 edge as well, so a BFF or a service reaches the identity provider by the address a browser uses. On a port of its own,
 5342, it publishes the log viewer for an operator on the machine, and on 5343 the processes' API documents and their
-pages (`/openapi/v1.json`, `/scalar/v1`): the apps' hosts lead to their BFFs, whose page calls their API with the
-session signed in on port 80 (a cookie does not tell ports apart), `auth.localhost` to the Identity Service, and
-`chat.localhost`, `game.localhost`, `notification.localhost` to the other services, read only.
+pages (`/openapi/v1.json`, `/scalar/v1`) under fixed local names: `localhost` and `admin.localhost` lead to the BFFs,
+whose page calls their API with the session signed in on port 80 (a cookie does not tell ports apart), `auth.localhost`
+to the Identity Service, and `chat.localhost`, `game.localhost`, `notification.localhost` to the other services, read
+only.
 
 On every answer it says `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` — nothing is indexed until the
-platform opens. A body is at most 1 MB, a slow client is cut after 10 seconds, and one address gets 30 requests a second
-(with room for a burst) and 10 connections to the hub — a person never meets these limits, which sit in front of the
-services' own, per account. Its log names the path without its query: an emailed link carries a token. It runs
-unprivileged, with no capability and a read-only file system; the host names come from its environment and are filled
-into its configuration at start.
+platform opens — and what a browser keeps to: https alone once it reached a host over https, no framing by another page,
+a body by its declared type only, no page's address sent to another site. A body is at most 1 MB, a slow client is cut
+after 10 seconds, and one client network — an IPv4 address, an IPv6 one by its /64 — gets 30 requests a second (with
+room for a burst) and 10 connections to the hub — a person never meets these limits, which sit in front of the
+services' own, per account. Its log names the client's address and network and the path without its query: an emailed
+link carries a token. It runs unprivileged, with no capability and a read-only file system; the host names come from its
+environment and are filled into its configuration at start. `scripts/tests/edge-check.ps1` checks on the running
+release what no service shows: the client's address and network it takes, the headers.
+
+A server is reached through a Cloudflare tunnel: its connector (`cloudflared`, the profile `tunnel`, off on
+`localhost`) dials Cloudflare itself, so the server opens no port, and passes the requests to the edge over TLS. The edge
+believes the client's address the connector names (`CF-Connecting-IP`) from the connector's fixed address alone, and
+listens with TLS where the server mounts a certificate.
 
 ## How a server differs
 
 A server runs this same `compose.yaml` with an overlay of its own on top: the credential and environment files its
-operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge, the real
-email provider instead of the stub, a sign-in for the log viewer, the memory limits. None of its values is in this
-repository.
+operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge and its
+certificate, the tunnel turned on with its token, the real email provider instead of the stub, a sign-in for the log
+viewer, the memory limits. None of its values is in this repository.
 
 ## License
 

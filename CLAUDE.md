@@ -28,6 +28,7 @@ environment/                         # each process's environment file for local
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 scripts/pin-images.ps1               # pins each service's image by the digest its release reported, and the E2E suite
 scripts/tests/pin-images-rehearsal.ps1  # its rehearsal on made-up releases, gh a stand-in - run after any change of it
+scripts/tests/edge-check.ps1         # the edge's own behaviour on the running release: the client's address, network, headers
 scripts/release-notes.ps1            # a platform release's page, made of this repository's files at its tag
 .github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
 .github/workflows/release.yml        # a new signed tag gets its release page on GitHub
@@ -96,8 +97,9 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic. Docker
   publishes no port from an internal network, so what publishes one joins `edge`, which has a route out — and only
   what does nothing but what this repository's files say may: nginx (its configuration names only the platform's own
-  containers) and the email provider's stub (it answers by its mappings, which the Identity Service's tests keep free
-  of a proxy or a webhook). Anything whose own settings could call out (Seq: its update checks and reports, kept in its
+  containers), the email provider's stub (it answers by its mappings, which the Identity Service's tests keep free
+  of a proxy or a webhook) and, where a deployment runs it, the tunnel's connector (it dials Cloudflare alone). `edge`
+  has a fixed range (`10.89.1.0/24`), so the connector has a fixed address. Anything whose own settings could call out (Seq: its update checks and reports, kept in its
   data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; its health is checked (its own
   `/health`), while the processes start on its start alone — a log viewer's outage keeps nothing down; the platform host's E2E suite
   reads Seq's settings besides, for the local stack, where no network holds it in.
@@ -126,7 +128,21 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   added to `platform.conf.template` by name, never by opening a prefix. Upstreams are named through variables, so
   Docker's DNS is asked at request time. Inside `internal` it holds the fixed address `10.89.0.10` (the services trust
   it for the client's address and scheme) and the identity host's name as an alias. Its logs never quote a query: the
-  access log writes the path alone, the error log only the critical.
+  access log writes the path alone (with the client's address and network), the error log only the critical. Its
+  limits count a client's network — an IPv4 address, an IPv6 one by its /64, as the services count it. Every answer
+  carries `X-Robots-Tag`, `Strict-Transport-Security`, `frame-ancestors 'none'`, `nosniff` and `Referrer-Policy`.
+  `scripts/tests/edge-check.ps1` holds what no service shows — the client's address and network the edge takes, the
+  headers — on the running release; the release check runs it.
+- **The way in on a server — a Cloudflare tunnel:** `cloudflared` (the profile `tunnel`, off here; its token the secret
+  `tunnel-token`, empty here) dials Cloudflare, so the machine opens no port, and passes the requests to the edge over
+  TLS. It holds the fixed address `10.89.1.20` on `edge`, the one address the edge believes a client's address from
+  (`CF-Connecting-IP`) — from anyone else the header changes nothing. Where a deployment mounts `/etc/nginx/tls`, each
+  host listens with TLS too (`tls/host.conf`: port 443 and the certificate; `tls/default-server.conf`: 443 by default,
+  refusing another name's handshake); here the folder is not there and the edge is plain http. The tunnel's routes, its
+  DNS names and the zone's settings live at Cloudflare and are set as code outside this repository.
+- **The API documents' port (5343)** routes by fixed local names (`localhost`, `admin.localhost`, `auth.localhost`,
+  `chat.localhost`, …) whatever names the platform serves, so an operator's tunnel reaches it on a server too; a BFF's
+  page calls its API only where the platform's names are those (here) — on a server the session is the domain's.
 - **Shutdown:** PostgreSQL by `SIGINT` (a fast shutdown) with 60 s; a container that must finish its work gets its own
   `stop_grace_period`.
 - **Line endings:** LF everywhere (`.gitattributes`) — Docker mounts the working tree's files as they are; a
