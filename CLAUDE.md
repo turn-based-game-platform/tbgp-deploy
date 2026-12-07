@@ -57,8 +57,10 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   commit here, whose pull request runs them on the current images.
 - **Memory:** every container has a `mem_limit`, measured on the E2E suite (the peak under it, never a restart); a
   server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
-  and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
-  `config/rabbitmq/10-memory.conf` tells it the same value — change both together.
+  and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ and Redis do not see the limit, so
+  `config/rabbitmq/10-memory.conf` tells RabbitMQ the same value, and `config/redis/redis.conf` keeps Redis's data under
+  two thirds of it (`maxmemory`; past it the keys that expire soonest go — the services' cache —, never one without an
+  expiry); the platform host's consistency checks hold both to their containers' limits.
 - **The .NET processes** share the `x-dotnet` anchor: `Production` and two processors (`x-dotnet-environment`), their
   environment file as the secret `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file
   system with `/tmp` in memory, `internal` only, 30 seconds at a stop. A merge is shallow: a service that sets variables
