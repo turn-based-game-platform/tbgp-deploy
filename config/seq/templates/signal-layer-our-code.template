@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Our code",
+  "Description": "Lines the platform's services and BFFs write themselves",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'TurnBasedGame.')",
+      "FilterNonStrict": "StartsWith(SourceContext, 'TurnBasedGame.')"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Layer",
+  "OwnerId": null
+}

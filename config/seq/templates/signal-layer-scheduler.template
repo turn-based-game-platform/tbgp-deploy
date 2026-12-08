@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Scheduler",
+  "Description": "Quartz.NET's own lines",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "StartsWith(SourceContext, 'Quartz')",
+      "FilterNonStrict": "StartsWith(SourceContext, 'Quartz')"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Layer",
+  "OwnerId": null
+}

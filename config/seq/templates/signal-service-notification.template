@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Notification",
+  "Description": "The Notification Service's lines and spans",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "Application = 'TurnBasedGame.NotificationService.Api' or @Resource.service.name = 'TurnBasedGame.NotificationService.Api'",
+      "FilterNonStrict": "Application = 'TurnBasedGame.NotificationService.Api' or @Resource.service.name = 'TurnBasedGame.NotificationService.Api'"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Service",
+  "OwnerId": null
+}

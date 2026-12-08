@@ -12,3 +12,5 @@ placed there instead.
 | `redis-auth.conf` | Redis' password (`requirepass`), included by its configuration |
 | `rabbitmq-credentials.conf` | RabbitMQ's user (`default_user`, `default_pass`), read from its `conf.d` |
 | `garage.env` | The object storage's RPC secret and its S3 key (`GARAGE_*`): Garage reads its key from its environment only |
+| `seq-admin-password` | Seq's administrator's password, with which its setup makes its API key — empty here: the local Seq asks for no sign-in |
+| `tunnel-token` | The token of the Cloudflare tunnel a deployment runs (`cloudflared`, the profile `tunnel`) — empty here: on `localhost` no tunnel runs |

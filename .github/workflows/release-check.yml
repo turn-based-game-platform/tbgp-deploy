@@ -26,7 +26,7 @@ permissions:
 env:
   # The platform host's commit whose E2E suite checks this release - scripts/pin-images.ps1 pins it beside the images,
   # so a release is always checked by the suite of its time.
-  E2E_REVISION: 4b777e6c453becb34d9d5935ea599d4c8537b860
+  E2E_REVISION: d5e41c0de8fd4a74f6651fc07ca5d6fa9afbf385
 
 jobs:
   e2e:
@@ -77,6 +77,23 @@ jobs:
       - name: Start the platform
         run: docker compose up -d --wait --wait-timeout 300
 
+      # Seq's setup runs on its own, as a deploy runs it - and a second time, as every later deploy does: the E2E suite
+      # reads that Seq holds each piece of it once.
+      - name: Set up the log viewer, and again
+        run: docker compose run --rm seq-setup && docker compose run --rm seq-setup
+
+      # As a deploy does: the storage's key keeps to its bucket. Garage's own account of the key says it took.
+      - name: Take the storage key's right to create buckets
+        run: |
+          docker compose exec -T storage /garage key deny --create-bucket 'default access key'
+          docker compose exec -T storage /garage key info 'default access key' | grep -E 'Can create buckets:\s+false'
+
+      # The edge's own behaviour, which no service shows: the client's address taken from the tunnel's connector alone,
+      # the client's network its limits count, what every answer tells a browser.
+      - name: Check the edge
+        shell: pwsh
+        run: ./scripts/tests/edge-check.ps1
+
       - name: Run the E2E suite through the edge
         working-directory: host
         env:
@@ -85,6 +102,7 @@ jobs:
           E2E_IDENTITY: http://auth.localhost
           E2E_RESEND_STUB: http://localhost:5400
           E2E_SEQ: http://localhost:5342
+          E2E_API_DOCUMENTS: http://localhost:5343
         run: dotnet test tests/Platform.E2E.Tests --no-build --configuration Release --logger "console;verbosity=normal"
 
       - name: Show the containers and their logs

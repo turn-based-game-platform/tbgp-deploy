@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-# tbgp-deploy
+# Platform Release
 
 The release of the Turn-Based Game Platform: what runs, in which versions, and how it is wired. A platform release is
 a tag of this repository; a server deploys a new tag by itself.
@@ -29,15 +29,33 @@ a tag of this repository; a server deploys a new tag by itself.
 | [`release-train.md`](release-train.md) | The versions that ship together, the history of the platform's releases, how a release is cut |
 | `LICENSE` | GNU AGPL v3, as every repository of the platform |
 
+## How it fits together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/architecture-light.svg">
+  <img alt="C4 container diagram: a player and an admin use the player and admin apps, both to come, and sign in on Identity's pages; everything passes an nginx edge proxy; two backends-for-frontend keep their sessions and key rings in Redis, call Identity, Chat and Game over HTTP and the Notification hub over SignalR, and the admin one asks every process for its version and readiness; Identity, Chat and Game keep a best-effort cache in the same Redis; each service keeps its own PostgreSQL database, Identity its avatars in S3-compatible storage and its scheduled jobs on Quartz, clustered, their store in its own database; the services talk only through RabbitMQ events — Identity publishes an account's access ending and its own emails, Chat its messages and invitations, Game the game's events from an accepted invitation — which Notification pushes to the players and on which both backends-for-frontend end an account's sessions; Identity sends emails through an email provider; every process sends its logs, traces and metrics to Seq" src=".github/assets/architecture-light.svg" width="960">
+</picture>
+
+The platform's containers in the C4 style: who uses it, its processes and stores, and what passes between them; a link
+drawn from the BFFs' group holds for both. The services never call each other: each keeps its own database, checks the
+caller's access token itself with the keys the Identity Service publishes, and talks to the others only through events,
+each leaving through a transactional outbox. One Redis holds two things, each process under a key prefix of its own: the
+BFFs' sessions and key rings, without which a BFF answers 503, and the services' cache, which they read past to their
+databases while Redis is down. The diagram draws who talks to whom, not the way there: inside the network a BFF's
+sign-in and a service's look-up of the token keys reach the identity provider by its public name, through the edge
+([below](#the-services)), while a BFF's proxied requests go to each service directly.
+
 ## Run it locally
 
 Docker with Compose v2. Nothing else: no SDK.
 
 ```
 docker compose up -d --wait
+docker compose run --rm seq-setup
 ```
 
-The services' images live in GHCR and are private while their repositories are: `docker login ghcr.io` first, with a
+The second line sets the log viewer up — its signals, workspace, dashboard and retention (below). The services' images live in GHCR and are private while their repositories are: `docker login ghcr.io` first, with a
 token that may read packages (`read:packages`).
 
 To check a change of a service before it is merged, its image is built from its repository, checked out beside this
@@ -50,9 +68,10 @@ NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d -
 
 The platform answers at `http://localhost` (the player app), `http://auth.localhost` (sign-in and registration) and
 `http://admin.localhost` (the admin app) — a browser finds every `*.localhost` name on this machine by itself. The log
-viewer (Seq) is at `http://localhost:5342`, the email provider's stub — nothing is ever sent — at
-`http://localhost:5400` (every email in its journal, `/__admin/requests`). Nothing else is published, and only on this
-machine's loopback. The local owner is `owner@test.com` / `local-dev-passphrase`; a new player confirms the address by the link
+viewer (Seq) is at `http://localhost:5342`, the processes' API documents and their pages at
+`http://localhost:5343/scalar/v1` (each process under a host of its own — below), the email provider's stub — nothing
+is ever sent — at `http://localhost:5400` (every email in its journal, `/__admin/requests`). Nothing else is published,
+and only on this machine's loopback. The local owner is `owner@test.com` / `local-dev-passphrase`; a new player confirms the address by the link
 in the stub's journal.
 
 ## Versions
@@ -88,8 +107,9 @@ read-only file system, on the internal network only, with 30 seconds to finish i
 its own health check — the process asks its own `/ready` — so `docker compose up --wait` returns once every one is
 ready, and a BFF starts once the identity provider is. They reach the
 identity provider by its public name, which leads to the edge inside the network too, so the tokens' issuer is one for
-a browser and a service; they trust the edge alone for a client's address and scheme; none publishes its API document
-or puts an exception's stack into its answer (`Diagnostics` off in each environment file). The email provider's stub runs
+a browser and a service; they trust the edge alone for a client's address and scheme; each publishes its API document,
+which only the edge's port for an operator routes, and none puts an exception's stack into its answer (`Diagnostics` in
+each environment file). The email provider's stub runs
 the Identity Service's own mappings as an image of that service. A process gets from its environment file and from
 `compose.yaml` (the platform's version for the BFFs) the very keys the development stack gives it, the edge's trust the
 one addition, and every one shares Production and the server's processor count — the platform host's tests check both
@@ -106,10 +126,11 @@ data too.
 | Piece | Image | How it runs |
 |---|---|---|
 | PostgreSQL | `postgres:18.3` | The cluster as the services require it (UTF-8, the built-in `C.UTF-8` collation); one database and one user per service, the user owning only its database |
-| Redis | `redis:8.6` | Password from a secret file; kept on disk in an append-only file synced every second |
+| Redis | `redis:8.6` | Password from a secret file; kept on disk in an append-only file synced every second; its memory under the container's limit (80 MB of 128), past it the keys expiring soonest go first — the cache, never a key ring |
 | RabbitMQ | `rabbitmq:4.3-management` | Its own user from a secret file; a fixed node name, so its data stays its own across containers |
 | Object storage | `dxflrs/garage` | Garage, S3-compatible, one node set up at start; its key from its environment file; no capability, a read-only file system |
 | Seq | `datalust/seq` | The logs of every service; on the internal network alone, its viewer published by the edge; on `localhost` without a sign-in |
+| Seq's setup | `datalust/seqcli` | One-shot, run on its own once the platform is up (`docker compose run --rm seq-setup`): imports Seq's signals, workspace, dashboard and retention from `config/seq` — below Information a day, Information 14 days, everything else 30 |
 
 Every image is pinned by tag and digest, the tag being the version the services' tests and the development stack run,
 and runs with the environment the development stack gives it, the credentials aside — the platform host's tests check
@@ -131,18 +152,34 @@ avatars, the sign-in and the notification hub on the two apps; the account pages
 revocation endpoints and the discovery document on the identity host. Everything else is a 404, the processes' own
 `/health`, `/ready`, `/version` and API documents among them. Inside the network the identity host's name leads to the
 edge as well, so a BFF or a service reaches the identity provider by the address a browser uses. On a port of its own,
-5342, it publishes the log viewer for an operator on the machine.
+5342, it publishes the log viewer for an operator on the machine, and on 5343 the processes' API documents and their
+pages (`/openapi/v1.json`, `/scalar/v1`) under fixed local names: `localhost` and `admin.localhost` lead to the BFFs,
+whose page calls their API with the session signed in on port 80 (a cookie does not tell ports apart), `auth.localhost`
+to the Identity Service, and `chat.localhost`, `game.localhost`, `notification.localhost` to the other services, read
+only.
 
 On every answer it says `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` — nothing is indexed until the
-platform opens. A body is at most 1 MB, a slow client is cut after 10 seconds, and one address gets 30 requests a second
-(with room for a burst) and 10 connections to the hub — a person never meets these limits, which sit in front of the
-services' own, per account. Its log names the path without its query: an emailed link carries a token. It runs
-unprivileged, with no capability and a read-only file system; the host names come from its environment and are filled
-into its configuration at start.
+platform opens — and what a browser keeps to: https alone once it reached a host over https, no framing by another page,
+a body by its declared type only, no page's address sent to another site. A body is at most 1 MB, a slow client is cut
+after 10 seconds, and one client network — an IPv4 address, an IPv6 one by its /64 — gets 30 requests a second (with
+room for a burst) and 10 connections to the hub — a person never meets these limits, which sit in front of the
+services' own, per account. Its log names the client's address and network and the path without its query: an emailed
+link carries a token. It runs unprivileged, with no capability and a read-only file system; the host names come from its
+environment and are filled into its configuration at start. `scripts/tests/edge-check.ps1` checks on the running
+release what no service shows: the client's address and network it takes, the headers.
+
+A server is reached through a Cloudflare tunnel: its connector (`cloudflared`, the profile `tunnel`, off on
+`localhost`) dials Cloudflare itself, so the server opens no port, and passes the requests to the edge over TLS. The edge
+believes the client's address the connector names (`CF-Connecting-IP`) from the connector's fixed address alone, and
+listens with TLS where the server mounts a certificate.
 
 ## How a server differs
 
 A server runs this same `compose.yaml` with an overlay of its own on top: the credential and environment files its
-operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge, the real
-email provider instead of the stub, a sign-in for the log viewer, the memory limits. None of its values is in this
-repository.
+operator placed on it instead of the ones in `secrets/` and `environment/`, its own host names for the edge and its
+certificate, the tunnel turned on with its token, the real email provider instead of the stub, a sign-in for the log
+viewer, the memory limits. None of its values is in this repository.
+
+## License
+
+AGPLv3

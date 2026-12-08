@@ -1,0 +1,53 @@
+# The processes' API documents and the pages that read them, for an operator on the machine: a port of their own, which
+# the edge publishes on the loopback alone - the platform's port routes none of them. Each process under a local name
+# of its own - the names an operator's SSH tunnel reaches, whatever names the platform serves (a server's are its
+# domain's): the BFFs and the identity provider under their apps' local names, the other services under the player
+# app's with their own in front. A BFF's page calls its API as its app does, with the session the browser holds for
+# that name (a cookie does not tell ports apart), so a BFF's /api is routed here too - which works where the platform's
+# own names are these (localhost); on a server, signed in by its domain over https, the page only reads. No limit: it
+# is no one's but the operator's.
+
+map $host $api_document_process {
+    default                   "";
+    localhost                 user-bff:8080;
+    admin.localhost           admin-bff:8080;
+    auth.localhost            identity:8080;
+    chat.localhost            chat:8080;
+    game.localhost            game:8080;
+    notification.localhost    notification:8080;
+}
+
+# Whose API a page here calls: a BFF's alone - a service is called through its BFF.
+map $host $api_document_calls {
+    default            "";
+    localhost          user-bff:8080;
+    admin.localhost    admin-bff:8080;
+}
+
+server {
+    listen 5343;
+
+    if ($api_document_process = "") {
+        return 404;
+    }
+
+    location = /openapi/v1.json {
+        proxy_pass http://$api_document_process;
+    }
+
+    # The page (Scalar's, /scalar/v1) and its files beside it.
+    location /scalar/ {
+        proxy_pass http://$api_document_process;
+    }
+
+    location /api/ {
+        if ($api_document_calls = "") {
+            return 404;
+        }
+        proxy_pass http://$api_document_calls;
+    }
+
+    location / {
+        return 404;
+    }
+}

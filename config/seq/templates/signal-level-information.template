@@ -1,0 +1,19 @@
+{
+  "$entity": "signal",
+  "Title": "Information",
+  "Description": "Information lines and the spans that ended well, kept 14 days - the request lines with the client's address among them; a failed span is kept 30",
+  "Filters": [
+    {
+      "Description": null,
+      "DescriptionIsExcluded": false,
+      "Filter": "@Level in ['Information', 'OK']",
+      "FilterNonStrict": "@Level in ['Information', 'OK']"
+    }
+  ],
+  "Columns": [],
+  "IsProtected": false,
+  "IsIndexSuppressed": false,
+  "Grouping": "Explicit",
+  "ExplicitGroupName": "Level",
+  "OwnerId": null
+}

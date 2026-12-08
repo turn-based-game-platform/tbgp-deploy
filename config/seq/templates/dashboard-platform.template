@@ -1,0 +1,149 @@
+{
+  "$entity": "dashboard",
+  "OwnerId": null,
+  "Title": "Platform",
+  "IsProtected": false,
+  "SignalExpression": null,
+  "Charts": [
+    {
+      "Title": "Requests by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "requests" }],
+          "Where": null,
+          "SignalExpression": { "Kind": "Signal", "SignalId": ref("signal-kind-requests.template") },
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Line", "LineFillToZeroY": true, "LineShowMarkers": false, "BarOverlaySum": false, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 8, "HeightRows": 1 },
+      "Description": null
+    },
+    {
+      "Title": "Warnings and errors by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "lines" }],
+          "Where": "@Level in ['Warning', 'Error', 'Fatal']",
+          "SignalExpression": null,
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Reds" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": null
+    },
+    {
+      "Title": "Slow requests by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "requests" }],
+          "Where": null,
+          "SignalExpression": { "Kind": "Signal", "SignalId": ref("signal-kind-slow-requests.template") },
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": null
+    },
+    {
+      "Title": "Server errors by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "requests" }],
+          "Where": null,
+          "SignalExpression": { "Kind": "Signal", "SignalId": ref("signal-kind-server-errors.template") },
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Reds" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": null
+    },
+    {
+      "Title": "Bus failures by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "lines" }],
+          "Where": null,
+          "SignalExpression": { "Kind": "Signal", "SignalId": ref("signal-kind-bus-failures.template") },
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Reds" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": null
+    },
+    {
+      "Title": "Consumed messages by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "messages" }],
+          "Where": null,
+          "SignalExpression": { "Kind": "Signal", "SignalId": ref("signal-kind-consumed-messages.template") },
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Line", "LineFillToZeroY": true, "LineShowMarkers": false, "BarOverlaySum": false, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 8, "HeightRows": 1 },
+      "Description": null
+    },
+    {
+      "Title": "Scheduled job runs by service",
+      "SignalExpression": null,
+      "Queries": [
+        {
+          "DataSource": "Stream",
+          "Joins": [],
+          "Measurements": [{ "Value": "count(*)", "Label": "lines" }],
+          "Where": null,
+          "SignalExpression": { "Kind": "Signal", "SignalId": ref("signal-kind-scheduled-jobs.template") },
+          "GroupBy": ["Application"],
+          "DisplayStyle": { "Type": "Bar", "LineFillToZeroY": false, "LineShowMarkers": true, "BarOverlaySum": true, "UseLogarithmicScale": false, "SuppressLegend": false, "Palette": "Default" },
+          "Having": null,
+          "OrderBy": [],
+          "Limit": null
+        }
+      ],
+      "DisplayStyle": { "WidthColumns": 4, "HeightRows": 1 },
+      "Description": null
+    }
+  ]
+}

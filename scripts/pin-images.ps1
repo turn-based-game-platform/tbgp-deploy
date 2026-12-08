@@ -10,7 +10,8 @@
   provider's stub too). For each service this script reads that message from its newest release - or from the release
   -Release names - and writes each image it names into compose.yaml as <name>:<version>@<digest>: the digest as the
   release reported it, never looked up by tag in the registry, where a tag can be moved. Every image of the platform's
-  own must end up pinned, or nothing is written.
+  own must be pinned by a release it reads now - one pinned before and named by none now would stay at its earlier
+  digest - or nothing is written. Its rehearsal: tests/pin-images-rehearsal.ps1.
   The E2E suite is pinned the same way, by a commit, never a branch or a tag: the newest commit of the platform host's
   main branch - or the one -E2ERevision names - written in full as E2E_REVISION of the release check's workflow.
   It changes only those lines; review the diff and commit it - it reaches main by a pull request, whose release check
@@ -111,9 +112,12 @@ foreach ($pin in $pins) {
     $text = [regex]::Replace($text, $pattern, '${1}' + "$($pin.Name):$($pin.Version)@$($pin.Digest)")
 }
 
-$unpinned = @([regex]::Matches($text, '(?m)^[ \t]*image:[ \t]*(ghcr\.io/' + [regex]::Escape($org) + '/\S+)[ \t]*$') |
+# Every image of the platform's own is one a release read now names: a line none names would keep what it held - an
+# earlier release's digest beside newer services (a release whose tag left an image out), or none at all.
+$named = @($pins.Name)
+$unpinned = @([regex]::Matches($text, '(?m)^[ \t]*image:[ \t]*(ghcr\.io/' + [regex]::Escape($org) + '/[^\s:@]+)') |
     ForEach-Object { $_.Groups[1].Value } |
-    Where-Object { $_ -notmatch '@sha256:[0-9a-f]{64}$' })
+    Where-Object { $named -notcontains $_ })
 if ($unpinned.Count -gt 0) { throw "no release names these images: $($unpinned -join ', ')" }
 
 $pins | Format-Table Service, Version, Name, Digest -AutoSize | Out-String | Write-Host

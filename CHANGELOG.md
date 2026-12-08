@@ -7,6 +7,100 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-08
+
+**The foundation's audit, last part: the platform run and watched as in production.**
+
+- **Every request seen whole:** each service ships its traces and metrics to the log viewer — a request shows as the
+  steps it took, through the services, the database and the message bus — and a dashboard shows each process's load.
+- **The log viewer set up as code:** its views, dashboards and how long it keeps a line come with the release, the same
+  locally and on a server.
+- **A way in from the internet, closed for now:** the platform sits behind a tunnel, its server opening no port; the
+  edge takes the client's real address from the tunnel alone, counts its limits by the client's network and tells a
+  browser what it may do with every answer. Until the player app's first release only the owner gets in.
+- **The API document readable and alike in every service,** for an operator on the machine alone.
+- **A failed message can be moved back** to its consumer and is handled once.
+
+Everyone signs in again once after this release. Identity 0.9.0, chat 0.8.0, game 0.9.0, notification 0.10.0, user-bff
+0.9.0, admin-bff 0.9.0; libraries 1.39.1, contracts 1.4.0; checked by the platform host's E2E suite at `d5e41c0`.
+
+### Added
+
+- **A way in through a Cloudflare tunnel, where a deployment runs one:** the tunnel's connector (`cloudflared`, the
+  profile `tunnel`, its token a file) dials Cloudflare itself, so the machine opens no port, and passes the requests to
+  the edge over TLS. The edge takes the client's address from the connector alone (`CF-Connecting-IP`, believed from its
+  fixed address on the edge network) - its log, its limits and the services see the client, not the tunnel; and it
+  listens with TLS where a deployment mounts a certificate (`/etc/nginx/tls`), plain http on localhost as before. Off
+  on localhost.
+- **The edge's limits count a client's network:** an IPv4 address, an IPv6 one by its /64, as the services count it -
+  one household or phone holds a whole /64. The access log names the network beside the address.
+- **What every answer tells a browser:** https alone once it reached a host over https (`Strict-Transport-Security`),
+  no framing by another page (`frame-ancestors 'none'`), a body by its declared type only (`nosniff`, once), no page's
+  address sent to another site (`Referrer-Policy: same-origin`).
+- **The edge's own behaviour is checked** (`scripts/tests/edge-check.ps1`, the release check runs it): whose address it
+  takes, the network it counts, the headers every answer carries.
+
+- **The processes' API documents, for an operator on the machine:** each process publishes its document and the page
+  that reads it (`Diagnostics:ApiDocument` on in each environment file; an exception's stack stays out of its answers),
+  and the edge routes them on a port of its own, 5343, on the loopback alone — the platform's port routes none of them.
+  Each process under a host of its own: `localhost` and `admin.localhost` lead to the BFFs, whose page calls their API
+  with the session signed in on port 80; `auth.localhost`, `chat.localhost`, `game.localhost`, `notification.localhost`
+  to the services, read only — these local names whatever names the platform serves, so an operator's tunnel reaches
+  them on a server too (there the page only reads: the session is the domain's, over https). The release check's E2E
+  suite holds both sides (`E2E_API_DOCUMENTS`).
+- **The log viewer's health is checked:** Seq answers its own health endpoint, so `up --wait` and a deploy see whether
+  the logs are taken; the processes still start on its start alone — their Seq sink keeps the first lines and sends
+  them once it answers, and the platform does not wait on its log viewer.
+- **The log viewer is set up as code** (`config/seq`): once the platform is up, a one-shot container run on its own
+  (`docker compose run --rm seq-setup` — never by `up`, whose `--wait` takes a one-shot's end by its timing) imports
+  Seq's signals — by service, by layer (the platform's code, its libraries, the database,
+  the bus, the proxy, the identity provider, the scheduler), by kind (requests, slow ones, server errors, consumed
+  messages, the bus's failures, business lines, scheduled jobs), by level —, a workspace and a dashboard, and how long
+  it keeps a line: below Information a day, Information 14 days (the request lines, the client's address among them),
+  everything else 30 days; a retention policy made by hand is removed. An import again updates what the last one made
+  and never makes a second: its state lives in Seq's own data; what a template no longer there made — removed or
+  renamed — it removes. Where Seq asks for a sign-in, the setup makes its API key
+  once with the administrator's password given to it, and Seq makes the token. The release check runs it twice, and
+  the E2E suite reads the result from Seq.
+
+- **The processes' spans and metrics go to the log viewer** (`Telemetry:Endpoint` in each environment file — Seq's
+  OpenTelemetry endpoint): a request is a trace of its steps — its calls, its database commands, the messages it sent
+  and their consumption —, and the processes' load is a dashboard of its own, `Load` (memory, processor time, requests
+  and their mean time, garbage collections, each by process). A span that ended well is kept as long as an Information
+  line (14 days), a failed one 30 days, the metrics 14 days; each service's signal finds its spans too, and Seq's own
+  signal `Spans` all of them. A process ships them once it runs on the platform's libraries that do.
+
+- **The object storage's key creates no bucket once the platform is up:** each service still makes its own bucket at
+  start; then Garage's own CLI takes the key's right to create buckets (`/garage key deny --create-bucket 'default
+  access key'`), and it stays taken across the storage's restarts — the key reaches the buckets made by then alone. A
+  deploy does it and says so; the release check does it and reads Garage's account of the key.
+- **`scripts/pin-images.ps1` refuses an incomplete release:** a service's tag that names fewer images than the release
+  runs left an image pinned by an earlier release at its old digest — beside a newer service — where only an image with
+  no digest at all was refused. Every image of the platform's own is now one a release read in the same run names. Its
+  rehearsal, `scripts/tests/pin-images-rehearsal.ps1`, runs it on made-up releases with a stand-in `gh`.
+
+- **A failed message can be moved back:** RabbitMQ runs its image's plugins and the shovel's
+  (`config/rabbitmq/enabled_plugins`), so an operator moves a message its consumer failed past every retry from its
+  `_error` queue back to the consumer ("Move messages" of the management UI), with its id and headers.
+
+- **How it fits together, in one picture:** the README shows the platform's container diagram in the C4 style, light
+  and dark (`.github/assets/architecture-*.svg`) — every process and store, and what passes between them: the calls,
+  the BFFs' sessions and the services' cache in Redis, the events and who takes each.
+
+### Changed
+
+- **The services' releases are pinned:** identity 0.9.0 (and the email provider's stub at its version), chat 0.8.0,
+  game 0.9.0, notification 0.10.0, user-bff 0.9.0, admin-bff 0.9.0 — each image by the digest its release tag names;
+  the E2E suite at the platform host's `d5e41c0`.
+
+### Fixed
+
+- **Redis keeps under its container's limit:** it did not see the limit (128 MB), and told none it would have grown
+  until the kernel killed it, the sessions with it. It keeps its data under 80 MB (room left for the fork that rewrites
+  its append-only file), and past it sheds the keys that expire soonest — the services' cache — never one without an
+  expiry (a BFF's key ring). The platform host's consistency checks hold Redis's and RabbitMQ's memory to their
+  containers' limits.
+
 ## [0.4.4] - 2026-12-02
 
 **The foundation's audit, third part: an account's security, and the API described whole.**

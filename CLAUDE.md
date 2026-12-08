@@ -19,12 +19,16 @@ compose.local.yaml                   # builds the services' images from their re
 config/postgres/initdb/              # one database + one user per service (runs on an empty volume)
 config/redis/redis.conf              # behaviour; the password is included from a secret file
 config/rabbitmq/10-memory.conf       # the broker's memory limit, the container's own (it does not see it)
+config/rabbitmq/enabled_plugins      # the image's plugins and the shovel's: a failed message moved back from _error
 config/garage/garage.toml            # the object storage's one node; its keys come from secrets/garage.env
+config/seq/                          # Seq's setup: templates/ (signals, workspace, dashboard, retention) and setup.sh
 config/nginx/nginx.conf              # the edge's behaviour: logs, limits, timeouts, headers, Docker's DNS
 config/nginx/templates/              # its hosts and their paths; the host names filled from the environment at start
 environment/                         # each process's environment file for localhost (throwaway values and keys)
 secrets/                             # throwaway local credentials, one file per secret (README lists them)
 scripts/pin-images.ps1               # pins each service's image by the digest its release reported, and the E2E suite
+scripts/tests/pin-images-rehearsal.ps1  # its rehearsal on made-up releases, gh a stand-in - run after any change of it
+scripts/tests/edge-check.ps1         # the edge's own behaviour on the running release: the client's address, network, headers
 scripts/release-notes.ps1            # a platform release's page, made of this repository's files at its tag
 .github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
 .github/workflows/release.yml        # a new signed tag gets its release page on GitHub
@@ -45,15 +49,19 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   annotated tag `vX.Y.Z` on its release, its message naming every image it pushed by digest (`image <name>@<digest>`,
   one line each — the Identity Service's names the email stub too); the script reads each service's newest release
   (`-Release` picks another) through `gh` and writes `<name>:<version>@<digest>` — the digest as the release reported
-  it, never looked up by tag in the registry, where a tag can move. Every image of the platform's own ends up pinned, or
-  it writes nothing; `-WhatIf` shows the pins without writing. It pins the E2E suite that checks the release the same
+  it, never looked up by tag in the registry, where a tag can move. Every image of the platform's own is pinned by a
+  release read in the same run — one a tag left out would keep an earlier release's digest — or it writes nothing;
+  `-WhatIf` shows the pins without writing. Its rehearsal (`scripts/tests/pin-images-rehearsal.ps1`, a stand-in `gh`)
+  runs after any change of it. It pins the E2E suite that checks the release the same
   way: the full hash of the platform host's newest `main` commit (`-E2ERevision` picks another) as `E2E_REVISION` in
   the release check's workflow — a release is checked by the suite of its time, and new tests reach the check only by a
   commit here, whose pull request runs them on the current images.
 - **Memory:** every container has a `mem_limit`, measured on the E2E suite (the peak under it, never a restart); a
   server's overlay changes one only when its server differs. The .NET runtime keeps its heap under the limit by itself
-  and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ does not see the limit, so
-  `config/rabbitmq/10-memory.conf` tells it the same value — change both together.
+  and is told two processors (`DOTNET_PROCESSOR_COUNT`, the server's); RabbitMQ and Redis do not see the limit, so
+  `config/rabbitmq/10-memory.conf` tells RabbitMQ the same value, and `config/redis/redis.conf` keeps Redis's data under
+  two thirds of it (`maxmemory`; past it the keys that expire soonest go — the services' cache —, never one without an
+  expiry); the platform host's consistency checks hold both to their containers' limits.
 - **The .NET processes** share the `x-dotnet` anchor: `Production` and two processors (`x-dotnet-environment`), their
   environment file as the secret `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file
   system with `/tmp` in memory, `internal` only, 30 seconds at a stop. A merge is shallow: a service that sets variables
@@ -81,22 +89,62 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 - **Data:** a named volume per piece, mounted at the folder its image declares its volume (mounted elsewhere, every
   start leaves an anonymous volume behind). An image that runs as root and has nothing to drop to (Garage) runs with no
   capability, a read-only file system and no new privileges.
+- **The object storage's key creates no bucket once the platform is up:** each service makes its own bucket at start
+  with the key Garage sets up; then Garage's own CLI in its container takes the key's right to create buckets
+  (`docker compose exec -T storage /garage key deny --create-bucket 'default access key'`) — a deploy, the release check
+  and the local script run it; the right stays taken across restarts, and the key reaches the buckets made by then
+  alone. A second service with a bucket gets a key of its own then.
 - **Networks:** `internal` (`internal: true` — no route out of the machine) carries the platform's own traffic. Docker
   publishes no port from an internal network, so what publishes one joins `edge`, which has a route out — and only
   what does nothing but what this repository's files say may: nginx (its configuration names only the platform's own
-  containers) and the email provider's stub (it answers by its mappings, which the Identity Service's tests keep free
-  of a proxy or a webhook). Anything whose own settings could call out (Seq: its update checks and reports, kept in its
-  data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; the platform host's E2E suite
+  containers), the email provider's stub (it answers by its mappings, which the Identity Service's tests keep free
+  of a proxy or a webhook) and, where a deployment runs it, the tunnel's connector (it dials Cloudflare alone). `edge`
+  has a fixed range (`10.89.1.0/24`), so the connector has a fixed address. Anything whose own settings could call out (Seq: its update checks and reports, kept in its
+  data with its vendor's defaults) stays on `internal` alone, and the edge publishes it; its health is checked (its own
+  `/health`), while the processes start on its start alone — a log viewer's outage keeps nothing down; the platform host's E2E suite
   reads Seq's settings besides, for the local stack, where no network holds it in.
+- **The log viewer is set up as code:** `seq-setup`, a one-shot container (seqcli, as Seq's user `seq`, which owns its
+  data folder; the profile `setup`, so `up` never starts it), runs `config/seq/setup.sh` once Seq is healthy, run on its
+  own after `up` — `docker compose run --rm seq-setup`, by a deploy and the release check: `up --wait` takes a one-shot
+  container's end by its timing (Compose 5.8 fails the whole start on one that ends at once, 5.7 counts even a failure
+  as done), and the run's own exit code is the answer. It imports `config/seq/templates` —
+  Seq's signals by service, layer, kind and level (a service's finds its spans too; every span — Seq's own `Spans`,
+  which no template repeats: a title given twice is two signals), the workspace,
+  the dashboards `Platform` (the lines) and `Load` (the processes' metrics), the retention (below Information a day,
+  Information and a span that ended well 14 days, everything else 30 — never past 30: the client's address is in the
+  request lines; the metrics 14 days) — and removes a retention policy made by hand. The processes ship their spans and
+  metrics to the same Seq (`Telemetry:Endpoint` in each environment file, its OpenTelemetry endpoint `/ingest/otlp`). seqcli's state, which entity each template made, lives in
+  Seq's data (`/data/setup`), so an import again updates and never duplicates; a template's file name is its identity
+  there — renamed, it makes a new entity, and what a template no longer there made (removed or renamed) the setup
+  removes. Where Seq asks for a sign-in, the setup makes its API key once with the
+  secret `seq-admin-password` — empty here, a server's overlay gives its file, as for every secret — and keeps the token
+  Seq made beside the state. The release check runs it twice; the platform host's E2E suite reads the result from Seq.
+  The platform host's AppHost mounts this folder and runs the same at its every start.
 - **Published ports:** only on `127.0.0.1`, and only what a person or a test on this machine needs: the edge publishes
-  the platform (port 80) and the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits), the email
+  the platform (port 80), the log viewer (Seq, 5342 — a server of its own in `nginx.conf`, no limits) and the processes'
+  API documents and their pages (5343 — `templates/api-documents.conf.template`, no limits: each process under a host
+  of its own, the BFFs' with their `/api`, so a BFF's page calls it with the session signed in on port 80), the email
   provider's stub its journal (5400 — the E2E suite reads it).
 - **The edge:** nginx routes by host name (`PLATFORM_HOST`, `AUTH_HOST`, `ADMIN_HOST` — localhost names here, a
   server's own in its overlay) and only the paths a browser needs; any other path is a 404 — a new published path is
   added to `platform.conf.template` by name, never by opening a prefix. Upstreams are named through variables, so
   Docker's DNS is asked at request time. Inside `internal` it holds the fixed address `10.89.0.10` (the services trust
   it for the client's address and scheme) and the identity host's name as an alias. Its logs never quote a query: the
-  access log writes the path alone, the error log only the critical.
+  access log writes the path alone (with the client's address and network), the error log only the critical. Its
+  limits count a client's network — an IPv4 address, an IPv6 one by its /64, as the services count it. Every answer
+  carries `X-Robots-Tag`, `Strict-Transport-Security`, `frame-ancestors 'none'`, `nosniff` and `Referrer-Policy`.
+  `scripts/tests/edge-check.ps1` holds what no service shows — the client's address and network the edge takes, the
+  headers — on the running release; the release check runs it.
+- **The way in on a server — a Cloudflare tunnel:** `cloudflared` (the profile `tunnel`, off here; its token the secret
+  `tunnel-token`, empty here) dials Cloudflare, so the machine opens no port, and passes the requests to the edge over
+  TLS. It holds the fixed address `10.89.1.20` on `edge`, the one address the edge believes a client's address from
+  (`CF-Connecting-IP`) — from anyone else the header changes nothing. Where a deployment mounts `/etc/nginx/tls`, each
+  host listens with TLS too (`tls/host.conf`: port 443 and the certificate; `tls/default-server.conf`: 443 by default,
+  refusing another name's handshake); here the folder is not there and the edge is plain http. The tunnel's routes, its
+  DNS names and the zone's settings live at Cloudflare and are set as code outside this repository.
+- **The API documents' port (5343)** routes by fixed local names (`localhost`, `admin.localhost`, `auth.localhost`,
+  `chat.localhost`, …) whatever names the platform serves, so an operator's tunnel reaches it on a server too; a BFF's
+  page calls its API only where the platform's names are those (here) — on a server the session is the domain's.
 - **Shutdown:** PostgreSQL by `SIGINT` (a fast shutdown) with 60 s; a container that must finish its work gets its own
   `stop_grace_period`.
 - **Line endings:** LF everywhere (`.gitattributes`) — Docker mounts the working tree's files as they are; a
@@ -108,6 +156,7 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 docker compose config --quiet
 docker compose up -d --wait                       # the released images (after docker login ghcr.io)
 NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait   # a service's change
+docker compose run --rm seq-setup                 # Seq's setup, as a deploy runs it
 docker compose down --volumes
 ```
 Build the overlay's images one at a time (`docker compose … build <service>`): its seven builds at once (six .NET and
@@ -115,12 +164,14 @@ the email stub's) can take Docker Desktop's engine down. Each .NET image declare
 asks its own `/ready` (the image has no shell for anything else) — so `--wait` returns once every container is ready,
 and a BFF starts once the identity provider is.
 Then the E2E suite of the platform host through the edge (its `E2E_*` addresses: `http://localhost`,
-`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`, Seq `http://localhost:5342`).
+`http://admin.localhost`, `http://auth.localhost`, the stub `http://localhost:5400`, Seq `http://localhost:5342`, the API
+documents' port `http://localhost:5343`).
 
 ## The release check (CI)
 `.github/workflows/release-check.yml` runs on every pull request to `main` (a change of the documents alone —
 `*.md`, `.github/assets/`, `LICENSE` — runs nothing) and by hand: on the runner it brings the platform up
-as `compose.yaml` pins it (`up --wait`), checks out the platform host at `E2E_REVISION`, builds its E2E suite (a black
+as `compose.yaml` pins it (`up --wait`), runs Seq's setup twice, as a deploy runs it, checks out the platform host at
+`E2E_REVISION`, builds its E2E suite (a black
 box — no project reference, packages of nuget.org) with the SDK the host's `global.json` names — built and run from the
 host's folder, since `dotnet` looks for that file from the folder it runs in and the runner carries newer SDKs — and
 runs it through the edge; on a failure it prints the containers'
@@ -129,8 +180,9 @@ closed: the images come from GHCR with the run's own token (`packages: read` —
 repository read access in its settings), the host with a token of a GitHub App installed on the host alone with the
 right to read its contents (`actions/create-github-app-token`: the variable `HOST_READER_CLIENT_ID`, the secret
 `HOST_READER_KEY`; the token reads the host only and expires within the hour; once the repositories are public the App
-goes). The services' scenario matrix is not run here — no process publishes an API document (`Diagnostics:ApiDocument` off
-in every environment file, `Diagnostics:StackTraces` too); the local stack runs it.
+goes). The services' scenario matrix is not run here — it reads each process's document on the process's own port, which
+only the local stack publishes (here the edge's port for an operator routes the documents, and no process puts an
+exception's stack into its answer: `Diagnostics:StackTraces` off in every environment file); the local stack runs it.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
 running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials

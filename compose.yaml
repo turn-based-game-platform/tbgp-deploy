@@ -8,7 +8,7 @@ name: tbgp
 
 # The platform's version: what both BFFs report - the player's app in its corner, the admin's systems overview. It is
 # the release's, not a BFF's: it is cut here, with this repository's tag, and no BFF is released for it.
-x-platform-version: &platform-version "0.4.4"
+x-platform-version: &platform-version "0.4.5"
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
@@ -45,8 +45,13 @@ networks:
         - subnet: 10.89.0.0/24
   # What publishes a port (Docker publishes none from an internal network) - and so has a route out. Only what does
   # nothing but what this repository's own files say joins it: the edge (its configuration names only the platform's
-  # own containers) and the email provider's stub (it answers by its mappings, which call nowhere).
+  # own containers), the email provider's stub (it answers by its mappings, which call nowhere) and, where a deployment
+  # runs one, the tunnel's connector (it dials Cloudflare alone). A fixed range, so the connector has a fixed address:
+  # the one the edge believes a client's address from.
   edge:
+    ipam:
+      config:
+        - subnet: 10.89.1.0/24
 
 services:
   postgres:
@@ -112,6 +117,9 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
       - ./config/rabbitmq/10-memory.conf:/etc/rabbitmq/conf.d/10-memory.conf:ro
+      # The image's plugins and the shovel's: an operator moves a failed message from its _error queue back to its
+      # consumer's ("Move messages" of the management UI).
+      - ./config/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -122,9 +130,12 @@ services:
     networks: [internal]
     restart: unless-stopped
 
-  # The object storage: Garage, S3-compatible, one node set up at start with one access key (which may create buckets:
-  # each service makes its own at start). Its secrets come from its environment file - Garage reads the S3 key from
-  # nowhere else. Its image has no shell and runs as root: no capability, a read-only file system, no new privileges.
+  # The object storage: Garage, S3-compatible, one node set up at start with one access key, which may create buckets
+  # until the platform is up: each service makes its own at start. Then a deploy and the release check take that right,
+  # by Garage's own CLI in this container (`/garage key deny --create-bucket 'default access key'`) - it stays taken
+  # across restarts, and the key reaches the buckets made before alone. Its secrets come from its environment file -
+  # Garage reads the S3 key from nowhere else. Its image has no shell and runs as root: no capability, a read-only file
+  # system, no new privileges.
   storage:
     image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
     command: ["/garage", "server", "--single-node", "--default-access-key"]
@@ -155,9 +166,46 @@ services:
     # The internal network alone: the services send it their logs there, and the edge publishes its viewer (and its
     # API) - a published port of its own would need the edge network, which has a route out. Whatever its own settings
     # say (its update checks and reports, off by default), it can call nowhere.
+    # Its own health endpoint, anonymous with a sign-in on too: `up --wait` and the deploy see whether the logs are taken.
+    # The processes start on its start alone - their Seq sink keeps the first lines and sends them once it answers, and
+    # the platform does not wait on its log viewer.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     mem_limit: 768m
     networks: [internal]
     restart: unless-stopped
+
+  # Seq's own configuration as code - its signals, workspace, dashboard and retention policies, config/seq/templates -
+  # imported by a one-shot container (config/seq/setup.sh) once Seq is healthy. Its state lives in Seq's data, kept and
+  # lost with what it describes. Run on its own after `up` (`docker compose run --rm seq-setup`: a deploy, the release
+  # check), never by `up`: `up --wait` takes a one-shot container's end by its timing (Compose 5.8 fails the start on
+  # one that ends at once), and its own exit code is the answer wanted. A failure keeps nothing down.
+  seq-setup:
+    profiles: [setup]
+    image: datalust/seqcli:2026.2.02708@sha256:d2706752e8ac0d47186451448269a04056442ac2983df4545b5a7e7ba94e5dd3
+    entrypoint: ["sh", "/setup/setup.sh"]
+    # Not root: the owner of Seq's data folder, as Seq's image makes it (its user `seq`), so it writes its state there.
+    user: "999:999"
+    environment:
+      SEQCLI_CONNECTION_SERVERURL: http://seq
+    # Where Seq asks for a sign-in (a server's file), its administrator's password; empty here.
+    secrets:
+      - seq-admin-password
+    volumes:
+      - ./config/seq:/setup:ro
+      - seq-data:/seqdata
+    depends_on:
+      seq: {condition: service_healthy}
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    networks: [internal]
 
   # The edge: the one way into the platform, on this machine's loopback. It routes the player app, the identity
   # provider and the admin app by host name - their names from the environment, filled into its configuration at start
@@ -185,6 +233,8 @@ services:
       - "127.0.0.1:80:80"
       # The log viewer, for an operator on this machine.
       - "127.0.0.1:5342:5342"
+      # The processes' API documents and their pages, for an operator on this machine.
+      - "127.0.0.1:5343:5343"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
       interval: 5s
@@ -201,12 +251,44 @@ services:
     mem_limit: 64m
     restart: unless-stopped
 
+  # The way in from the internet where a deployment runs one: the connector of a Cloudflare tunnel. It dials Cloudflare
+  # itself, so the machine opens no port; Cloudflare hands it the requests for the platform's hosts, and it passes them
+  # to the edge over TLS, which believes the client's address it names (CF-Connecting-IP) from this address alone. Its
+  # routes live at Cloudflare (a tunnel managed there); its token is a file. Off on localhost - a server's overlay turns
+  # it on and gives the token. Its image has no shell: its health is its own `tunnel ready`, which asks its metrics
+  # server - on its loopback only - whether a connection to Cloudflare is up.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run"]
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel-token
+    secrets:
+      - tunnel-token
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      nginx: {condition: service_healthy}
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      edge:
+        ipv4_address: 10.89.1.20
+    mem_limit: 128m
+    restart: unless-stopped
+
   # The email provider's stub: WireMock.Net with the mappings the Identity Service's own tests answer by, as an image of
   # that service's pipeline. Nothing is ever sent; its journal (/__admin/requests) is published on this machine for the
   # E2E suite, which reads the confirmation links there. A server's overlay does not start it. Inside the network it is
   # `resend.localhost`: the Identity Service sends the provider's key over plain http only to a local name.
   resend-stub:
-    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:0.8.0@sha256:910c3a3fb4f0b0be225a8d13045215a3f45a26e7b00bcc6485fee2a9a47fd816
+    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:0.9.0@sha256:2231d3a990dd40ef62455373c48746855b6f31757e76fac2e436edcb98588e66
     ports:
       - "127.0.0.1:5400:80"
     healthcheck:
@@ -232,7 +314,7 @@ services:
   # for a service that is ready, and `up --wait` for every one.
   identity:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:0.8.0@sha256:0d0554a129d51a078370e3d14150bc0e9b72a1655e3aa8358be5951dbfcec403
+    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:0.9.0@sha256:de4efebc56827c8e64030c932275ecf526098c8819c165bc52fdd3e487b58b8a
     # More than the others: it decodes and encodes avatars.
     mem_limit: 384m
     secrets:
@@ -249,7 +331,7 @@ services:
 
   chat:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:0.7.0@sha256:48252e547ea640ec62988f86bde635e4cb19c6fd3f584879c097e11e1134f914
+    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:0.8.0@sha256:d3d182620f6aa02913b8668a7d330267ccb2a0a8c8c1cce1446b73964550451e
     secrets:
       - source: chat-environment
         target: environment.json
@@ -261,7 +343,7 @@ services:
 
   game:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-game-service:0.8.0@sha256:f02f38b75f34cb4f742dc398a12ae44b146ae59e35864972c1aa17e5ea5eb93c
+    image: ghcr.io/turn-based-game-platform/tbgp-game-service:0.9.0@sha256:add726fd120c72e2bea97c06afd7fb3eecd8bc77e17d92ccb00ef8a1418deeaf
     secrets:
       - source: game-environment
         target: environment.json
@@ -273,7 +355,7 @@ services:
 
   notification:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:0.9.0@sha256:79dd07073b50b571fc1d0bef3a6c43cfcf2e3b97a2e4ee07c13ebce05105aba5
+    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:0.10.0@sha256:4740d72424eec22dd3478d894d5e6b0dca870ed72f56509478be4b5c45fa2791
     secrets:
       - source: notification-environment
         target: environment.json
@@ -284,7 +366,7 @@ services:
 
   user-bff:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:0.8.0@sha256:3789f5f6c81bd4dd76508ff25306fc1f60d4595e4e29261121b9e974f94067f3
+    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:0.9.0@sha256:f114ac267540dd47566937eadcb277360b4d5da2267ecf79d6e8ea7fb6a87f75
     environment:
       <<: *dotnet-environment
       Platform__Version: *platform-version
@@ -299,7 +381,7 @@ services:
 
   admin-bff:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:0.8.0@sha256:5b4d648d0f2c66dbf26af6246572901f0e070880f84a575e717a947418328645
+    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:0.9.0@sha256:4530e25c8ce045fba39a9546cdab72a9b053a948e0ac28ca8d59cbed3f9bb1a3
     environment:
       <<: *dotnet-environment
       Platform__Version: *platform-version
@@ -334,6 +416,11 @@ secrets:
     file: ./secrets/redis-auth.conf
   rabbitmq-credentials.conf:
     file: ./secrets/rabbitmq-credentials.conf
+  seq-admin-password:
+    file: ./secrets/seq-admin-password
+  # The tunnel's token, where a deployment runs the tunnel; empty here.
+  tunnel-token:
+    file: ./secrets/tunnel-token
   # Each process's environment file - its addresses, connection strings, secrets and keys - read over its
   # appsettings.json from /run/secrets/environment.json.
   identity-environment:
