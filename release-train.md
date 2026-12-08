@@ -5,24 +5,25 @@
 > this file records the versions and their history. The **live** versions are each process's `GET /version`, gathered
 > by the admin BFF at `GET /api/admin/systems`.
 
-## Current release — platform 0.4.4 (2026-12-02)
+## Current release — platform 0.4.5 (2026-12-08)
 
 | Component | Version | Where the version lives |
 |---|---|---|
-| **Platform** (the bundle) | **0.4.4** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `platform-vX.Y.Z`, signed by the owner's key, in this repository and in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
-| identity-service | **0.8.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` on the merge commit in `main`, naming the image digest (the main pipeline puts it) |
-| chat-service | **0.7.0** | same |
-| game-service | **0.8.0** | same |
-| notification-service | **0.9.0** | same |
-| user-bff | **0.8.0** | same |
-| admin-bff | **0.8.0** | same |
-| **Platform.Shared.\*** libraries | **1.34.0** | the git tag `v1.34.0` in `platform-libs` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
-| **TurnBasedGame.Contracts** | **1.3.0** | the git tag `v1.3.0` in `tbgp-contracts` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
+| **Platform** (the bundle) | **0.4.5** | `x-platform-version` in `compose.yaml`, which both BFFs get as `Platform__Version`, + this file + the tag `platform-vX.Y.Z`, signed by the owner's key, in this repository and in every product repository (0.4.0 and earlier were cut before this repository: their tags are not here) |
+| identity-service | **0.9.0** | `<VersionPrefix>` in its `Directory.Build.props` + its `CHANGELOG.md` + the git tag `vX.Y.Z` on the merge commit in `main`, naming the image digest (the main pipeline puts it) |
+| chat-service | **0.8.0** | same |
+| game-service | **0.9.0** | same |
+| notification-service | **0.10.0** | same |
+| user-bff | **0.9.0** | same |
+| admin-bff | **0.9.0** | same |
+| **Platform.Shared.\*** libraries | **1.39.1** | the git tag `v1.39.1` in `platform-libs` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
+| **TurnBasedGame.Contracts** | **1.4.0** | the git tag `v1.4.0` in `tbgp-contracts` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
 
 ## Release history
 
 | Platform | Date | Composition | Highlights | Tag |
 |---|---|---|---|---|
+| **0.4.5** | 2026-12-08 | identity 0.9.0 · chat 0.8.0 · game 0.9.0 · notification 0.10.0 · user-bff 0.9.0 · admin-bff 0.9.0 · libs 1.39.1 · contracts 1.4.0; E2E suite — host `d5e41c0` | The foundation's audit, last part: every request a trace of its steps and every process's load in the log viewer, which the release sets up as code with its retention; a way in behind a tunnel, the server opening no port, the client's real address from the tunnel alone, limits by the client's network, security headers on every answer — closed to all but the owner until the player app's first release; the API document readable and alike in every service, for an operator alone; a failed message moved back and handled once. Everyone signs in again once. | `platform-v0.4.5` (signed) |
 | **0.4.4** | 2026-12-02 | identity 0.8.0 · chat 0.7.0 · game 0.8.0 · notification 0.9.0 · user-bff 0.8.0 · admin-bff 0.8.0 · libs 1.34.0 · contracts 1.3.0; E2E suite — host `4b777e6` | The foundation's audit, third part: a password of 16 characters and more, not an obvious one, a random one suggested; the password changed and a forgotten one reset by an emailed link; the e-mail address changed and taken back from the previous one; passkeys for any account and a sign-in with one; the admin app by a passkey alone, signed in anew each time, its session eight hours at most; wrong passwords lock an account only for the network they came from; nothing tells which addresses are taken; every answer of the API typed and named in its document, a number only a number. Everyone signs in again once. | `platform-v0.4.4` (signed) |
 | **0.4.3** | 2026-11-30 | identity 0.7.0 · chat 0.6.1 · game 0.7.1 · notification 0.8.0 · user-bff 0.7.0 · admin-bff 0.7.0 · libs 1.33.0 · contracts 1.2.0; E2E suite — host `4ee1b2c` | The foundation's audit, second part: a player is their account under one id, with a unique nickname and an optional display name, players and accounts apart in the routes, the databases holding their rows to each other; an account's access taken away — a ban, a closed account, an admin's rights — ends its sessions and live connections at once; signing out ends the sign-in at the identity provider too; a refused sign-in tells the app why; an expired token refused after 30 seconds; a log line for every consumed message. Everyone signs in again once. | `platform-v0.4.3` (signed) |
 | **0.4.2** | 2026-11-27 | identity 0.6.0 · chat 0.6.0 · game 0.7.0 · notification 0.7.0 · user-bff 0.6.0 · admin-bff 0.6.0 · libs 1.30.0 · contracts 1.1.0; E2E suite — host `1a7dc00` | The foundation's audit, first part: every service on the libraries 1.30.0 and under the shared checks — a request's body bounded, every route closed unless declared open, the caller read by the platform, one "not found" that tells a stranger nothing, the time from the service's clock, a cache that never serves what a write replaced, a game's journal of the move as the game read it; gitleaks over every pull request; one .NET SDK pinned everywhere, the release check's too. | `platform-v0.4.2` (signed) |

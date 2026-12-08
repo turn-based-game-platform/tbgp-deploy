@@ -7,6 +7,23 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-08
+
+**The foundation's audit, last part: the platform run and watched as in production.**
+
+- **Every request seen whole:** each service ships its traces and metrics to the log viewer — a request shows as the
+  steps it took, through the services, the database and the message bus — and a dashboard shows each process's load.
+- **The log viewer set up as code:** its views, dashboards and how long it keeps a line come with the release, the same
+  locally and on a server.
+- **A way in from the internet, closed for now:** the platform sits behind a tunnel, its server opening no port; the
+  edge takes the client's real address from the tunnel alone, counts its limits by the client's network and tells a
+  browser what it may do with every answer. Until the player app's first release only the owner gets in.
+- **The API document readable and alike in every service,** for an operator on the machine alone.
+- **A failed message can be moved back** to its consumer and is handled once.
+
+Everyone signs in again once after this release. Identity 0.9.0, chat 0.8.0, game 0.9.0, notification 0.10.0, user-bff
+0.9.0, admin-bff 0.9.0; libraries 1.39.1, contracts 1.4.0; checked by the platform host's E2E suite at `d5e41c0`.
+
 ### Added
 
 - **A way in through a Cloudflare tunnel, where a deployment runs one:** the tunnel's connector (`cloudflared`, the
@@ -69,6 +86,12 @@ service versions that ship together, cut as a tag of this repository.
 - **How it fits together, in one picture:** the README shows the platform's container diagram in the C4 style, light
   and dark (`.github/assets/architecture-*.svg`) — every process and store, and what passes between them: the calls,
   the BFFs' sessions and the services' cache in Redis, the events and who takes each.
+
+### Changed
+
+- **The services' releases are pinned:** identity 0.9.0 (and the email provider's stub at its version), chat 0.8.0,
+  game 0.9.0, notification 0.10.0, user-bff 0.9.0, admin-bff 0.9.0 — each image by the digest its release tag names;
+  the E2E suite at the platform host's `d5e41c0`.
 
 ### Fixed
 

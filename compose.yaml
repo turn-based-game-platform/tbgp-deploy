@@ -8,7 +8,7 @@ name: tbgp
 
 # The platform's version: what both BFFs report - the player's app in its corner, the admin's systems overview. It is
 # the release's, not a BFF's: it is cut here, with this repository's tag, and no BFF is released for it.
-x-platform-version: &platform-version "0.4.4"
+x-platform-version: &platform-version "0.4.5"
 
 # What every .NET process shares: Production (never Development - it changes emails, certificates, cookies, error
 # pages), its environment from its own file, a non-root image with no capability and a read-only file system (/tmp in
@@ -288,7 +288,7 @@ services:
   # E2E suite, which reads the confirmation links there. A server's overlay does not start it. Inside the network it is
   # `resend.localhost`: the Identity Service sends the provider's key over plain http only to a local name.
   resend-stub:
-    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:0.8.0@sha256:910c3a3fb4f0b0be225a8d13045215a3f45a26e7b00bcc6485fee2a9a47fd816
+    image: ghcr.io/turn-based-game-platform/tbgp-resend-stub:0.9.0@sha256:2231d3a990dd40ef62455373c48746855b6f31757e76fac2e436edcb98588e66
     ports:
       - "127.0.0.1:5400:80"
     healthcheck:
@@ -314,7 +314,7 @@ services:
   # for a service that is ready, and `up --wait` for every one.
   identity:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:0.8.0@sha256:0d0554a129d51a078370e3d14150bc0e9b72a1655e3aa8358be5951dbfcec403
+    image: ghcr.io/turn-based-game-platform/tbgp-identity-service:0.9.0@sha256:de4efebc56827c8e64030c932275ecf526098c8819c165bc52fdd3e487b58b8a
     # More than the others: it decodes and encodes avatars.
     mem_limit: 384m
     secrets:
@@ -331,7 +331,7 @@ services:
 
   chat:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:0.7.0@sha256:48252e547ea640ec62988f86bde635e4cb19c6fd3f584879c097e11e1134f914
+    image: ghcr.io/turn-based-game-platform/tbgp-chat-service:0.8.0@sha256:d3d182620f6aa02913b8668a7d330267ccb2a0a8c8c1cce1446b73964550451e
     secrets:
       - source: chat-environment
         target: environment.json
@@ -343,7 +343,7 @@ services:
 
   game:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-game-service:0.8.0@sha256:f02f38b75f34cb4f742dc398a12ae44b146ae59e35864972c1aa17e5ea5eb93c
+    image: ghcr.io/turn-based-game-platform/tbgp-game-service:0.9.0@sha256:add726fd120c72e2bea97c06afd7fb3eecd8bc77e17d92ccb00ef8a1418deeaf
     secrets:
       - source: game-environment
         target: environment.json
@@ -355,7 +355,7 @@ services:
 
   notification:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:0.9.0@sha256:79dd07073b50b571fc1d0bef3a6c43cfcf2e3b97a2e4ee07c13ebce05105aba5
+    image: ghcr.io/turn-based-game-platform/tbgp-notification-service:0.10.0@sha256:4740d72424eec22dd3478d894d5e6b0dca870ed72f56509478be4b5c45fa2791
     secrets:
       - source: notification-environment
         target: environment.json
@@ -366,7 +366,7 @@ services:
 
   user-bff:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:0.8.0@sha256:3789f5f6c81bd4dd76508ff25306fc1f60d4595e4e29261121b9e974f94067f3
+    image: ghcr.io/turn-based-game-platform/tbgp-user-bff:0.9.0@sha256:f114ac267540dd47566937eadcb277360b4d5da2267ecf79d6e8ea7fb6a87f75
     environment:
       <<: *dotnet-environment
       Platform__Version: *platform-version
@@ -381,7 +381,7 @@ services:
 
   admin-bff:
     <<: *dotnet
-    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:0.8.0@sha256:5b4d648d0f2c66dbf26af6246572901f0e070880f84a575e717a947418328645
+    image: ghcr.io/turn-based-game-platform/tbgp-admin-bff:0.9.0@sha256:4530e25c8ce045fba39a9546cdab72a9b053a948e0ac28ca8d59cbed3f9bb1a3
     environment:
       <<: *dotnet-environment
       Platform__Version: *platform-version
