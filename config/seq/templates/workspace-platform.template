@@ -28,7 +28,6 @@
       ref("signal-kind-bus-failures.template"),
       ref("signal-kind-business-lines.template"),
       ref("signal-kind-scheduled-jobs.template"),
-      ref("signal-kind-spans.template"),
       ref("signal-level-below-information.template"),
       ref("signal-level-information.template")
     ],

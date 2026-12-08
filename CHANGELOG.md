@@ -41,7 +41,8 @@ service versions that ship together, cut as a tag of this repository.
   messages, the bus's failures, business lines, scheduled jobs), by level —, a workspace and a dashboard, and how long
   it keeps a line: below Information a day, Information 14 days (the request lines, the client's address among them),
   everything else 30 days; a retention policy made by hand is removed. An import again updates what the last one made
-  and never makes a second: its state lives in Seq's own data. Where Seq asks for a sign-in, the setup makes its API key
+  and never makes a second: its state lives in Seq's own data; what a template no longer there made — removed or
+  renamed — it removes. Where Seq asks for a sign-in, the setup makes its API key
   once with the administrator's password given to it, and Seq makes the token. The release check runs it twice, and
   the E2E suite reads the result from Seq.
 
@@ -49,8 +50,8 @@ service versions that ship together, cut as a tag of this repository.
   OpenTelemetry endpoint): a request is a trace of its steps — its calls, its database commands, the messages it sent
   and their consumption —, and the processes' load is a dashboard of its own, `Load` (memory, processor time, requests
   and their mean time, garbage collections, each by process). A span that ended well is kept as long as an Information
-  line (14 days), a failed one 30 days, the metrics 14 days; each service's signal finds its spans too, and the signal
-  `Spans` all of them. A process ships them once it runs on the platform's libraries that do.
+  line (14 days), a failed one 30 days, the metrics 14 days; each service's signal finds its spans too, and Seq's own
+  signal `Spans` all of them. A process ships them once it runs on the platform's libraries that do.
 
 - **The object storage's key creates no bucket once the platform is up:** each service still makes its own bucket at
   start; then Garage's own CLI takes the key's right to create buckets (`/garage key deny --create-bucket 'default
