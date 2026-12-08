@@ -29,6 +29,23 @@ a tag of this repository; a server deploys a new tag by itself.
 | [`release-train.md`](release-train.md) | The versions that ship together, the history of the platform's releases, how a release is cut |
 | `LICENSE` | GNU AGPL v3, as every repository of the platform |
 
+## How it fits together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/architecture-light.svg">
+  <img alt="C4 container diagram: a player and an admin use the player and admin apps, both to come, and sign in on Identity's pages; everything passes an nginx edge proxy; two backends-for-frontend keep their sessions and key rings in Redis, call Identity, Chat and Game over HTTP and the Notification hub over SignalR, and the admin one asks every process for its version and readiness; Identity, Chat and Game keep a best-effort cache in the same Redis; each service keeps its own PostgreSQL database, Identity its avatars in S3-compatible storage and its scheduled jobs on Quartz, clustered, their store in its own database; the services talk only through RabbitMQ events — Identity publishes an account's access ending and its own emails, Chat its messages and invitations, Game the game's events from an accepted invitation — which Notification pushes to the players and on which both backends-for-frontend end an account's sessions; Identity sends emails through an email provider; every process sends its logs, traces and metrics to Seq" src=".github/assets/architecture-light.svg" width="960">
+</picture>
+
+The platform's containers in the C4 style: who uses it, its processes and stores, and what passes between them; a link
+drawn from the BFFs' group holds for both. The services never call each other: each keeps its own database, checks the
+caller's access token itself with the keys the Identity Service publishes, and talks to the others only through events,
+each leaving through a transactional outbox. One Redis holds two things, each process under a key prefix of its own: the
+BFFs' sessions and key rings, without which a BFF answers 503, and the services' cache, which they read past to their
+databases while Redis is down. The diagram draws who talks to whom, not the way there: inside the network a BFF's
+sign-in and a service's look-up of the token keys reach the identity provider by its public name, through the edge
+([below](#the-services)), while a BFF's proxied requests go to each service directly.
+
 ## Run it locally
 
 Docker with Compose v2. Nothing else: no SDK.

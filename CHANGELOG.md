@@ -65,6 +65,10 @@ service versions that ship together, cut as a tag of this repository.
   (`config/rabbitmq/enabled_plugins`), so an operator moves a message its consumer failed past every retry from its
   `_error` queue back to the consumer ("Move messages" of the management UI), with its id and headers.
 
+- **How it fits together, in one picture:** the README shows the platform's container diagram in the C4 style, light
+  and dark (`.github/assets/architecture-*.svg`) — every process and store, and what passes between them: the calls,
+  the BFFs' sessions and the services' cache in Redis, the events and who takes each.
+
 ### Fixed
 
 - **Redis keeps under its container's limit:** it did not see the limit (128 MB), and told none it would have grown

@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1165" viewBox="0 0 960 1165" role="img" aria-labelledby="title desc">
+  <title id="title">Container diagram of the platform</title>
+  <desc id="desc">C4 container diagram. A player and an admin use the player app and the admin app, both still to come, and sign in on Identity's own pages. Everything reaches the platform through an nginx edge proxy. Two backends-for-frontend built on YARP keep their sessions, tokens and key rings in Redis; they call Identity, Chat and Game over HTTP with the access token and the Notification hub over SignalR, and the admin one asks every process, the player one included, for its version and readiness. Identity, Chat and Game keep a best-effort cache in the same Redis. Each service keeps its own PostgreSQL database; Identity keeps avatars in S3-compatible storage, sends emails through an email provider and runs its scheduled jobs on Quartz, clustered, their store in its own database. The services talk only through RabbitMQ events, each leaving through a transactional outbox: Identity publishes an account's access ending and its own email requests, which it consumes itself; Chat publishes messages and invitations; Game consumes an accepted invitation and publishes the game's events; Notification consumes Chat's and Game's events and an account's access ending and pushes each player their own view; both backends-for-frontend consume an account's access ending and end its sessions. Each service checks the caller's access token itself, with the keys Identity publishes. Every process sends its logs, traces and metrics to Seq.</desc>
+  <defs>
+    <style>
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+      .bg{fill:#fafafb}
+      .grid{fill:none;stroke:#efeff0;stroke-width:1}
+      .boundary{fill:none;stroke:#b9bac2;stroke-width:1.2;stroke-dasharray:7 5}
+      .group{fill:none;stroke:#cdced5;stroke-width:1.2;stroke-dasharray:3 4}
+      .person{fill:#ffffff;stroke:#14151a;stroke-width:1.2}
+      .head{fill:none;stroke:#14151a;stroke-width:2.5}
+      .box{fill:#ffffff;stroke:#c4c5cc;stroke-width:1.2}
+      .soon{stroke:#a9aab2;stroke-dasharray:5 4}
+      .front{fill:none;stroke:#c4c5cc;stroke-width:1.2}
+      .broker{fill:#ffffff;stroke:#14151a;stroke-width:1.5}
+      .broker-front{fill:none;stroke:#14151a;stroke-width:1.5}
+      .external{fill:#ececef;stroke:#d6d6db;stroke-width:1.2}
+      .ink{fill:#14151a}
+      .soft{fill:#3a3c45}
+      .muted{fill:#5b5e6b}
+      .rel{fill:none;stroke:#8f929c;stroke-width:1.4}
+      .event{stroke-dasharray:5 4}
+      .tip{fill:#8f929c}
+      .push{fill:none;stroke:#d97706;stroke-width:2}
+      .push-tip{fill:#d97706}
+      .name{font-size:13px;font-weight:600}
+      .tech{font-size:11px}
+      .desc{font-size:12px}
+      .lbl{font-size:11px}
+      .note{font-size:11px;font-style:italic}
+      .caption{font-size:11px;font-weight:600}
+    </style>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path class="grid" d="M40 0H0V40"/>
+    </pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="grid-fade">
+      <rect width="960" height="1165" fill="url(#fade)"/>
+    </mask>
+    <radialGradient id="glow" cx="110" cy="60" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d97706" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#d97706" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="tip" d="M0 1L9 5L0 9z"/>
+    </marker>
+    <marker id="arrow-push" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="push-tip" d="M0 1L9 5L0 9z"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="960" height="1165"/>
+  <rect width="960" height="1165" fill="url(#grid)" mask="url(#grid-fade)"/>
+  <rect width="960" height="1165" fill="url(#glow)"/>
+
+  <!-- the system boundary -->
+  <rect class="boundary" x="8" y="108" width="944" height="971" rx="16"/>
+  <text class="name ink" x="44" y="1047">The platform</text>
+  <text class="tech muted" x="44" y="1062">[Software System]</text>
+
+  <!-- people -->
+  <circle class="head" cx="300" cy="26" r="10"/>
+  <rect class="person" x="210" y="40" width="180" height="58" rx="14"/>
+  <text class="name ink" x="300" y="58" text-anchor="middle">Player</text>
+  <text class="tech muted" x="300" y="72" text-anchor="middle">[Person]</text>
+  <text class="desc soft" x="300" y="89" text-anchor="middle">Plays games and chats</text>
+
+  <circle class="head" cx="660" cy="26" r="10"/>
+  <rect class="person" x="570" y="40" width="180" height="58" rx="14"/>
+  <text class="name ink" x="660" y="58" text-anchor="middle">Admin</text>
+  <text class="tech muted" x="660" y="72" text-anchor="middle">[Person]</text>
+  <text class="desc soft" x="660" y="89" text-anchor="middle">Moderates the platform</text>
+
+  <path class="rel" d="M240 98L180 139" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="220" y="124">Uses</text>
+  <path class="rel" d="M360 98L430 139" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="384" y="124" text-anchor="end">Signs in</text>
+  <path class="rel" d="M600 98L530 139" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="576" y="124">Signs in</text>
+  <path class="rel" d="M720 98L780 139" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="740" y="124" text-anchor="end">Uses</text>
+
+  <!-- in the browser -->
+  <rect class="box soon" x="40" y="140" width="230" height="66" rx="12"/>
+  <text class="name ink" x="155" y="159" text-anchor="middle">Player app</text>
+  <text class="tech muted" x="155" y="174" text-anchor="middle">[Container: web app, to come]</text>
+  <text class="desc soft" x="155" y="191" text-anchor="middle">Games, chat and invitations</text>
+
+  <rect class="box" x="365" y="140" width="230" height="66" rx="12"/>
+  <text class="name ink" x="480" y="159" text-anchor="middle">Sign-in pages</text>
+  <text class="tech muted" x="480" y="174" text-anchor="middle">[Part of Identity]</text>
+  <text class="desc soft" x="480" y="191" text-anchor="middle">Sign-in and the account</text>
+
+  <rect class="box soon" x="690" y="140" width="230" height="66" rx="12"/>
+  <text class="name ink" x="805" y="159" text-anchor="middle">Admin app</text>
+  <text class="tech muted" x="805" y="174" text-anchor="middle">[Container: web app, to come]</text>
+  <text class="desc soft" x="805" y="191" text-anchor="middle">Moderation and the overview</text>
+
+  <path class="rel" d="M155 206V239" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="163" y="227">[HTTPS, WebSocket]</text>
+  <path class="rel" d="M480 206V239" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="488" y="227">[HTTPS]</text>
+  <path class="rel" d="M805 206V239" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="813" y="227">[HTTPS, WebSocket]</text>
+
+  <!-- the edge -->
+  <rect class="box" x="40" y="240" width="880" height="56" rx="12"/>
+  <text class="name ink" x="480" y="259" text-anchor="middle">Edge proxy</text>
+  <text class="tech muted" x="480" y="273" text-anchor="middle">[Container: nginx]</text>
+  <text class="desc soft" x="480" y="289" text-anchor="middle">One way in: routes each host's own paths, limits requests</text>
+
+  <path class="rel" d="M70 296V629" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="78" y="374">Sign-in pages,</text>
+  <text class="lbl muted" x="78" y="388">OpenID Connect</text>
+  <text class="lbl muted" x="78" y="402">[HTTP]</text>
+  <path class="rel" d="M294 296V349" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="302" y="312">[HTTP]</text>
+  <path class="rel" d="M662 296V349" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="670" y="312">[HTTP]</text>
+
+  <!-- the backends-for-frontend: every link drawn from their group is true of both -->
+  <rect class="group" x="166" y="318" width="624" height="152" rx="14"/>
+  <text class="caption muted" x="478" y="338" text-anchor="middle">Backends-for-frontend</text>
+
+  <rect class="box" x="182" y="350" width="224" height="98" rx="12"/>
+  <text class="name ink" x="294" y="370" text-anchor="middle">Player BFF</text>
+  <text class="tech muted" x="294" y="385" text-anchor="middle">[Container: .NET, YARP]</text>
+  <text class="desc soft" x="294" y="402" text-anchor="middle">Signs the player in; keeps</text>
+  <text class="desc soft" x="294" y="417" text-anchor="middle">the session and the tokens,</text>
+  <text class="desc soft" x="294" y="432" text-anchor="middle">one origin for the app</text>
+
+  <rect class="box" x="550" y="350" width="224" height="98" rx="12"/>
+  <text class="name ink" x="662" y="370" text-anchor="middle">Admin BFF</text>
+  <text class="tech muted" x="662" y="385" text-anchor="middle">[Container: .NET, YARP]</text>
+  <text class="desc soft" x="662" y="402" text-anchor="middle">Admin-only routes;</text>
+  <text class="desc soft" x="662" y="417" text-anchor="middle">the systems overview: every</text>
+  <text class="desc soft" x="662" y="432" text-anchor="middle">process's version, readiness</text>
+
+  <path class="rel" d="M549 410H407" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="478" y="390" text-anchor="middle">Versions and</text>
+  <text class="lbl muted" x="478" y="402" text-anchor="middle">readiness [HTTP]</text>
+
+  <!-- an account's access taken away: from the broker to both backends-for-frontend -->
+  <path class="rel event" d="M911 1024H926V410H791" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="800" y="389">Access ended [AMQP]:</text>
+  <text class="lbl muted" x="800" y="402">its sessions end</text>
+
+  <!-- Redis: the sessions of the backends-for-frontend, and the services' cache -->
+  <path class="rel" d="M475 470V495" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="483" y="487">[Redis]</text>
+  <path class="box" d="M360 502a115 6 0 0 1 230 0v82a115 6 0 0 1 -230 0z"/>
+  <path class="front" d="M360 502a115 6 0 0 0 230 0"/>
+  <text class="name ink" x="475" y="526" text-anchor="middle">Redis</text>
+  <text class="tech muted" x="475" y="541" text-anchor="middle">[Container: Redis]</text>
+  <text class="desc soft" x="475" y="558" text-anchor="middle">BFF sessions and key rings;</text>
+  <text class="desc soft" x="475" y="573" text-anchor="middle">the services' cache, best effort</text>
+
+  <!-- from the backends-for-frontend to the services -->
+  <path class="rel" d="M200 470V629" marker-end="url(#arrow)"/>
+  <path class="rel" d="M256 470V629" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="264" y="496">API calls with</text>
+  <text class="lbl muted" x="264" y="509">the access token</text>
+  <text class="lbl muted" x="264" y="522">[HTTP]</text>
+  <path class="rel" d="M640 470V629" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="648" y="520">API calls [HTTP]</text>
+  <path class="push" d="M760 471V628" marker-start="url(#arrow-push)" marker-end="url(#arrow-push)"/>
+  <text class="lbl muted" x="768" y="506">Hub [SignalR,</text>
+  <text class="lbl muted" x="768" y="519">WebSocket]</text>
+
+  <!-- the services' cache in Redis; Identity's link steps over Chat's -->
+  <path class="rel" d="M220 629V550H250a6 6 0 0 1 12 0H359" marker-end="url(#arrow)"/>
+  <path class="rel" d="M420 629V591" marker-end="url(#arrow)"/>
+  <path class="rel" d="M530 629V591" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="475" y="614" text-anchor="middle">Cache [Redis]</text>
+
+  <!-- the services -->
+  <rect class="box" x="20" y="630" width="208" height="111" rx="12"/>
+  <text class="name ink" x="124" y="649" text-anchor="middle">Identity</text>
+  <text class="tech muted" x="124" y="664" text-anchor="middle">[Container: .NET, OpenIddict]</text>
+  <text class="desc soft" x="124" y="681" text-anchor="middle">OpenID Connect server;</text>
+  <text class="desc soft" x="124" y="696" text-anchor="middle">accounts, player profiles,</text>
+  <text class="desc soft" x="124" y="711" text-anchor="middle">avatars and bans; scheduled</text>
+  <text class="desc soft" x="124" y="726" text-anchor="middle">jobs on Quartz, clustered</text>
+
+  <rect class="box" x="244" y="630" width="208" height="111" rx="12"/>
+  <text class="name ink" x="348" y="649" text-anchor="middle">Chat</text>
+  <text class="tech muted" x="348" y="664" text-anchor="middle">[Container: .NET]</text>
+  <text class="desc soft" x="348" y="681" text-anchor="middle">Conversations and messages</text>
+  <text class="desc soft" x="348" y="696" text-anchor="middle">between players,</text>
+  <text class="desc soft" x="348" y="711" text-anchor="middle">invitations to a game</text>
+
+  <rect class="box" x="468" y="630" width="208" height="111" rx="12"/>
+  <text class="name ink" x="572" y="649" text-anchor="middle">Game</text>
+  <text class="tech muted" x="572" y="664" text-anchor="middle">[Container: .NET]</text>
+  <text class="desc soft" x="572" y="681" text-anchor="middle">Server-authoritative game</text>
+  <text class="desc soft" x="572" y="696" text-anchor="middle">sessions, one pluggable</text>
+  <text class="desc soft" x="572" y="711" text-anchor="middle">processor per game</text>
+
+  <rect class="box" x="692" y="630" width="208" height="111" rx="12"/>
+  <text class="name ink" x="796" y="649" text-anchor="middle">Notification</text>
+  <text class="tech muted" x="796" y="664" text-anchor="middle">[Container: .NET, SignalR]</text>
+  <text class="desc soft" x="796" y="681" text-anchor="middle">Pushes each player their own</text>
+  <text class="desc soft" x="796" y="696" text-anchor="middle">view; ends the connections of</text>
+  <text class="desc soft" x="796" y="711" text-anchor="middle">an account whose access ended</text>
+
+  <!-- each service's own database -->
+  <path class="rel" d="M106 742V780" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="114" y="765">[SQL]</text>
+  <path class="box" d="M32 787a74 6 0 0 1 148 0v58a74 6 0 0 1 -148 0z"/>
+  <path class="front" d="M32 787a74 6 0 0 0 148 0"/>
+  <text class="name ink" x="106" y="809" text-anchor="middle">Identity DB</text>
+  <text class="tech muted" x="106" y="824" text-anchor="middle">[Container: PostgreSQL]</text>
+  <text class="desc soft" x="106" y="840" text-anchor="middle">Accounts, tokens, jobs</text>
+
+  <path class="rel" d="M340 742V780" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="348" y="765">[SQL]</text>
+  <path class="box" d="M266 787a74 6 0 0 1 148 0v58a74 6 0 0 1 -148 0z"/>
+  <path class="front" d="M266 787a74 6 0 0 0 148 0"/>
+  <text class="name ink" x="340" y="809" text-anchor="middle">Chat DB</text>
+  <text class="tech muted" x="340" y="824" text-anchor="middle">[Container: PostgreSQL]</text>
+  <text class="desc soft" x="340" y="840" text-anchor="middle">Messages, invitations</text>
+
+  <path class="rel" d="M560 742V780" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="568" y="765">[SQL]</text>
+  <path class="box" d="M486 787a74 6 0 0 1 148 0v58a74 6 0 0 1 -148 0z"/>
+  <path class="front" d="M486 787a74 6 0 0 0 148 0"/>
+  <text class="name ink" x="560" y="809" text-anchor="middle">Game DB</text>
+  <text class="tech muted" x="560" y="824" text-anchor="middle">[Container: PostgreSQL]</text>
+  <text class="desc soft" x="560" y="840" text-anchor="middle">Sessions and turns</text>
+
+  <path class="rel" d="M786 742V780" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="794" y="765">[SQL]</text>
+  <path class="box" d="M712 787a74 6 0 0 1 148 0v58a74 6 0 0 1 -148 0z"/>
+  <path class="front" d="M712 787a74 6 0 0 0 148 0"/>
+  <text class="name ink" x="786" y="809" text-anchor="middle">Notification DB</text>
+  <text class="tech muted" x="786" y="824" text-anchor="middle">[Container: PostgreSQL]</text>
+  <text class="desc soft" x="786" y="840" text-anchor="middle">The bus's tables only</text>
+
+  <!-- Identity's object storage -->
+  <path class="rel" d="M190 742V916H181" marker-end="url(#arrow)"/>
+  <path class="box" d="M32 887a74 6 0 0 1 148 0v58a74 6 0 0 1 -148 0z"/>
+  <path class="front" d="M32 887a74 6 0 0 0 148 0"/>
+  <text class="name ink" x="106" y="909" text-anchor="middle">Object storage</text>
+  <text class="tech muted" x="106" y="924" text-anchor="middle">[Container: S3 storage]</text>
+  <text class="desc soft" x="106" y="940" text-anchor="middle">Avatars [S3 API]</text>
+
+  <!-- observability -->
+  <rect class="box" x="470" y="893" width="180" height="76" rx="12"/>
+  <text class="name ink" x="560" y="912" text-anchor="middle">Seq</text>
+  <text class="tech muted" x="560" y="927" text-anchor="middle">[Container: Seq]</text>
+  <text class="desc soft" x="560" y="944" text-anchor="middle">Logs, traces and metrics of</text>
+  <text class="desc soft" x="560" y="959" text-anchor="middle">every process [HTTP, OTLP]</text>
+
+  <!-- the note -->
+  <text class="note muted" x="248" y="909">Each service checks the</text>
+  <text class="note muted" x="248" y="923">caller's access token</text>
+  <text class="note muted" x="248" y="937">itself, with the keys</text>
+  <text class="note muted" x="248" y="951">Identity publishes.</text>
+
+  <!-- events: Identity and Game publish and consume, Chat publishes, Notification and both BFFs consume -->
+  <path class="rel event" d="M212 742V990" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="220" y="868">Access ended,</text>
+  <text class="lbl muted" x="220" y="881">its own emails [AMQP]</text>
+  <path class="rel event" d="M440 742V990" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="448" y="868">Messages,</text>
+  <text class="lbl muted" x="448" y="881">invitations [AMQP]</text>
+  <path class="rel event" d="M664 742V990" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="672" y="868">Accepted invitations in,</text>
+  <text class="lbl muted" x="672" y="881">the games' events out [AMQP]</text>
+  <path class="push event" d="M884 990V743" marker-end="url(#arrow-push)"/>
+  <text class="lbl muted" x="876" y="925" text-anchor="end">Chat's and Game's events,</text>
+  <text class="lbl muted" x="876" y="938" text-anchor="end">access ended [AMQP]</text>
+
+  <path class="broker" d="M200 991H900a10 33 0 0 1 0 66H200a10 33 0 0 1 0 -66z"/>
+  <path class="broker-front" d="M900 991a10 33 0 0 0 0 66"/>
+  <text class="name ink" x="550" y="1014" text-anchor="middle">Message broker</text>
+  <text class="tech muted" x="550" y="1029" text-anchor="middle">[Container: RabbitMQ]</text>
+  <text class="desc soft" x="550" y="1045" text-anchor="middle">Events via a transactional outbox</text>
+
+  <!-- outside the platform -->
+  <path class="rel" d="M30 742V1092" marker-end="url(#arrow)"/>
+  <rect class="external" x="20" y="1093" width="180" height="58" rx="12"/>
+  <text class="name ink" x="110" y="1111" text-anchor="middle">Email provider</text>
+  <text class="tech muted" x="110" y="1126" text-anchor="middle">[External system]</text>
+  <text class="desc soft" x="110" y="1142" text-anchor="middle">Sends the emails [HTTPS]</text>
+
+  <!-- legend -->
+  <circle class="head" cx="250" cy="1100" r="4" style="stroke-width:1.8"/>
+  <rect class="person" x="243" y="1106" width="14" height="7" rx="3"/>
+  <text class="lbl muted" x="264" y="1111">Person</text>
+  <rect class="box" x="318" y="1100" width="20" height="12" rx="3"/>
+  <text class="lbl muted" x="344" y="1111">Container</text>
+  <rect class="box soon" x="412" y="1100" width="20" height="12" rx="3"/>
+  <text class="lbl muted" x="438" y="1111">To come</text>
+  <path class="box" d="M494 1101a8 3 0 0 1 16 0v9a8 3 0 0 1 -16 0z"/>
+  <path class="front" d="M494 1101a8 3 0 0 0 16 0"/>
+  <text class="lbl muted" x="516" y="1111">Database</text>
+  <path class="broker" d="M582 1100H596a4 6 0 0 1 0 12H582a4 6 0 0 1 0 -12z" style="stroke-width:1.2"/>
+  <path class="broker-front" d="M596 1100a4 6 0 0 0 0 12" style="stroke-width:1.2"/>
+  <text class="lbl muted" x="608" y="1111">Message broker</text>
+  <rect class="external" x="702" y="1100" width="20" height="12" rx="3"/>
+  <text class="lbl muted" x="728" y="1111">External system</text>
+  <rect class="group" x="828" y="1100" width="20" height="12" rx="3"/>
+  <text class="lbl muted" x="854" y="1111">Group</text>
+
+  <path class="rel" d="M244 1135H272" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="280" y="1139">Call (HTTP, SQL, Redis, S3)</text>
+  <path class="push" d="M448 1135H476" marker-end="url(#arrow-push)"/>
+  <text class="lbl muted" x="484" y="1139">SignalR push</text>
+  <path class="rel event" d="M572 1135H600" marker-end="url(#arrow)"/>
+  <text class="lbl muted" x="608" y="1139">Event over AMQP</text>
+</svg>
