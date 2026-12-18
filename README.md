@@ -55,8 +55,27 @@ docker compose up -d --wait
 docker compose run --rm seq-setup
 ```
 
-The second line sets the log viewer up — its signals, workspace, dashboard and retention (below). The services' images live in GHCR and are private while their repositories are: `docker login ghcr.io` first, with a
-token that may read packages (`read:packages`).
+The second line sets the log viewer up — its signals, workspace, dashboard and retention (below). The services' images
+are public in GHCR: no sign-in, no token.
+
+### Build a service from source
+
+A service restores the platform's packages (`Platform.Shared.*`, `TurnBasedGame.Contracts`) from GitHub Packages, which
+asks for a token even for public packages. With a GitHub account: Settings → Developer settings → Personal access
+tokens → Tokens (classic) → a token with `read:packages` alone. Then, with the .NET SDK its `global.json` names and
+Docker running (the tests start their own containers):
+
+```powershell
+$env:NuGetPackageSourceCredentials_PlatformShared = "Username=<login>;Password=<token>"
+$env:NuGetPackageSourceCredentials_TurnBasedGame = "Username=<login>;Password=<token>"
+git clone https://github.com/turn-based-game-platform/tbgp-identity-service
+cd tbgp-identity-service
+dotnet build IdentityService.sln
+dotnet test IdentityService.sln
+```
+
+The libraries (`platform-shared/platform-libs`) and the platform host's E2E suite build from a clone alone: everything
+they take comes from nuget.org.
 
 To check a change of a service before it is merged, its image is built from its repository, checked out beside this
 one, with a token that may read the platform's packages (`read:packages`), which reaches only the restore step of each

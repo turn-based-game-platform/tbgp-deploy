@@ -40,8 +40,8 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 ## Conventions
 - **Images:** each pinned as `tag@sha256:digest`; the infrastructure's tag is the version the services' tests and the
   development stack run, and moves with them. Never `latest`. The services' and the email stub's images are GHCR's,
-  each at the version and digest its release reported, and private while the repositories are: pulling them takes
-  `docker login ghcr.io` with a token that may read packages. `compose.local.yaml` builds them instead
+  each at the version and digest its release reported, and public: anyone pulls them with no sign-in.
+  `compose.local.yaml` builds them instead
   (`tbgp-local/<name>:dev`) from the sibling repositories — a change of a service checked here before it is merged —
   the package token a BuildKit secret, each naming `local` as its revision (`GET /version`: a working tree, not a
   commit).
@@ -154,7 +154,7 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
 ## Checking a change
 ```
 docker compose config --quiet
-docker compose up -d --wait                       # the released images (after docker login ghcr.io)
+docker compose up -d --wait                       # the released images, public, with no sign-in
 NUGET_TOKEN=<token> docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait   # a service's change
 docker compose run --rm seq-setup                 # Seq's setup, as a deploy runs it
 docker compose down --volumes
@@ -175,12 +175,8 @@ as `compose.yaml` pins it (`up --wait`), runs Seq's setup twice, as a deploy run
 box — no project reference, packages of nuget.org) with the SDK the host's `global.json` names — built and run from the
 host's folder, since `dotnet` looks for that file from the folder it runs in and the runner carries newer SDKs — and
 runs it through the edge; on a failure it prints the containers'
-state and logs; it always ends with `down --volumes`. Both other repositories are private while the platform is
-closed: the images come from GHCR with the run's own token (`packages: read` — each image's package grants this
-repository read access in its settings), the host with a token of a GitHub App installed on the host alone with the
-right to read its contents (`actions/create-github-app-token`: the variable `HOST_READER_CLIENT_ID`, the secret
-`HOST_READER_KEY`; the token reads the host only and expires within the hour; once the repositories are public the App
-goes). The services' scenario matrix is not run here — it reads each process's document on the process's own port, which
+state and logs; it always ends with `down --volumes`. The images and the host are public, so the run takes neither with a
+token of its own. The services' scenario matrix is not run here — it reads each process's document on the process's own port, which
 only the local stack publishes (here the edge's port for an operator routes the documents, and no process puts an
 exception's stack into its answer: `Diagnostics:StackTraces` off in every environment file); the local stack runs it.
 
