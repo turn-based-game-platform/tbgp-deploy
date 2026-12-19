@@ -71,6 +71,11 @@
    each tag goes from the release itself — the digests `compose.yaml` pins, which the service's own version tag must
    name, and the E2E commit the release check pins — shows the plan first, and pushes this repository's tag last; a
    second run changes nothing.
+5. Read the published page as a public text: what it says is true today (the page's fixed parts live in
+   `scripts/release-notes.ps1`, not in the changelog), and it names no private repository, server, domain, brand or
+   design document, nor an @-mention outside a code span. A fix goes into the script or the changelog, then the page is
+   made again — `pwsh scripts/release-notes.ps1 -Tag <tag> -OutFile <file>` — and replaces the old one: `gh release edit
+   <tag> --notes-file <file>`.
 
 ## Services in the train (deployable product components)
 
