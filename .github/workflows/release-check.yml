@@ -25,7 +25,7 @@ permissions:
 env:
   # The platform host's commit whose E2E suite checks this release - scripts/pin-images.ps1 pins it beside the images,
   # so a release is always checked by the suite of its time.
-  E2E_REVISION: d5e41c0de8fd4a74f6651fc07ca5d6fa9afbf385
+  E2E_REVISION: aed20d4d76e82dbf61d4072a85c33ceecf697632
 
 jobs:
   e2e:
