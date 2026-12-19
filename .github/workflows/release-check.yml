@@ -21,7 +21,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: read   # the services' images: each package in GHCR grants this repository read access
 
 env:
   # The platform host's commit whose E2E suite checks this release - scripts/pin-images.ps1 pins it beside the images,
@@ -35,24 +34,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The host is private while the platform is closed. A GitHub App installed on it alone, with the right to read
-      # its contents, gives this run a token that reads the host only and expires within the hour.
-      - name: A token that reads the platform host
-        id: host-token
-        uses: actions/create-github-app-token@v3
-        with:
-          client-id: ${{ vars.HOST_READER_CLIENT_ID }}
-          private-key: ${{ secrets.HOST_READER_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: tbgp-platform-host
-          permission-contents: read
-
+      # The platform host is public: its suite is checked out with no token of its own.
       - name: Check out the E2E suite
         uses: actions/checkout@v7
         with:
           repository: turn-based-game-platform/tbgp-platform-host
           ref: ${{ env.E2E_REVISION }}
-          token: ${{ steps.host-token.outputs.token }}
           persist-credentials: false
           path: host
 
@@ -67,13 +54,7 @@ jobs:
         working-directory: host
         run: dotnet build tests/Platform.E2E.Tests --configuration Release
 
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Every .NET image declares its own health check, so --wait returns once each process is ready.
+      # The images are public: they are pulled with no sign-in, as anyone pulls them. Every .NET image declares its own health check, so --wait returns once each process is ready.
       - name: Start the platform
         run: docker compose up -d --wait --wait-timeout 300
 

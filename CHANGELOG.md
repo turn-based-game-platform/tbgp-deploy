@@ -7,6 +7,12 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Changed
+
+- The repositories and the services' images are public now: the release check takes the platform host's E2E suite and
+  the images with no token of its own — no GitHub App, no sign-in to GHCR — and running the platform here needs no
+  sign-in either. The README tells how to build a service from source.
+
 ## [0.4.5] - 2026-12-08
 
 **The foundation's audit, last part: the platform run and watched as in production.**
