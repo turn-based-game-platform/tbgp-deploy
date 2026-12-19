@@ -7,6 +7,14 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-19
+
+**A security release: the platform on .NET 10.0.16, with lighter images and a quieter server.**
+
+- **Every service on .NET's servicing release 10.0.16,** which closes a denial of service (CVE-2026-128145): identity
+  0.9.1, chat 0.8.1, game 0.9.1, notification 0.10.1, both BFFs 0.9.1, on the platform's libraries 1.39.2.
+- **Each image holds its own platform's files alone,** the identity service's about a third of its size before.
+
 ### Changed
 
 - The repositories and the services' images are public now: the release check takes the platform host's E2E suite and
