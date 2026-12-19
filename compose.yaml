@@ -35,6 +35,17 @@ x-dotnet: &dotnet
   stop_grace_period: 30s
   restart: unless-stopped
 
+# How often the infrastructure's health is asked: every 5 seconds while a container starts, so `up --wait` sees it ready
+# at once, then every 30 - after the start nothing needs it sooner (Docker restarts nothing for it), and a probe some
+# images log at every turn stays rare; unhealthy after three failures in a row. A healthcheck takes it with `<<:`, its
+# own `test` and, where its probe is slower, its own `timeout` beside it.
+x-health-timing: &health-timing
+  start_period: 60s
+  start_interval: 5s
+  interval: 30s
+  timeout: 5s
+  retries: 3
+
 networks:
   # The platform's own traffic. No route out of the machine: nothing on it can call the internet. A fixed range, so the
   # edge has a fixed address the services trust for the client's address and scheme.
@@ -78,9 +89,7 @@ services:
     healthcheck:
       # Over TCP: the server the image runs while it initializes listens only on its socket.
       test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres", "--dbname=postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
     mem_limit: 512m
     networks: [internal]
     # A fast shutdown: open transactions roll back, the server writes a checkpoint and stops cleanly.
@@ -98,9 +107,7 @@ services:
       - ./config/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(sed -n 's/^requirepass //p' /run/secrets/redis-auth.conf)\" redis-cli ping | grep -q PONG"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
     mem_limit: 128m
     networks: [internal]
     restart: unless-stopped
@@ -122,9 +129,8 @@ services:
       - ./config/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
+      <<: *health-timing
       timeout: 10s
-      retries: 12
     # RabbitMQ does not see this limit by itself: config/rabbitmq/10-memory.conf tells it the same value.
     mem_limit: 512m
     networks: [internal]
@@ -140,14 +146,17 @@ services:
     image: dxflrs/garage:v2.5.0@sha256:677e5b758e4425a325b811c425c026bf35a4bf42f7ddbaa773de3f4fd779a5a5
     command: ["/garage", "server", "--single-node", "--default-access-key"]
     env_file: ./secrets/garage.env
+    environment:
+      # Garage's own lines at INFO, but the two modules every health probe goes through - a connection and two admin
+      # requests each time - at WARN; plain text, no colour codes, in a journal.
+      RUST_LOG: "garage=info,garage_net=warn,garage_api_admin=warn"
+      NO_COLOR: "1"
     volumes:
       - storage-data:/var/lib/garage
       - ./config/garage/garage.toml:/etc/garage.toml:ro
     healthcheck:
       test: ["CMD", "/garage", "status"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
     cap_drop: [ALL]
     read_only: true
     security_opt: ["no-new-privileges:true"]
@@ -171,10 +180,10 @@ services:
     # the platform does not wait on its log viewer.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
+    # No swap beyond its memory (Seq's own advice for Docker): with swap it sees more memory than it has.
     mem_limit: 768m
+    memswap_limit: 768m
     networks: [internal]
     restart: unless-stopped
 
@@ -237,9 +246,7 @@ services:
       - "127.0.0.1:5343:5343"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
     cap_drop: [ALL]
     read_only: true
     security_opt: ["no-new-privileges:true"]
@@ -267,9 +274,7 @@ services:
       - tunnel-token
     healthcheck:
       test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
     depends_on:
       nginx: {condition: service_healthy}
     tmpfs:
@@ -293,9 +298,7 @@ services:
       - "127.0.0.1:5400:80"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/__admin/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
+      <<: *health-timing
     tmpfs:
       - /tmp
     cap_drop: [ALL]

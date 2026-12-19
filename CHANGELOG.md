@@ -12,6 +12,11 @@ service versions that ship together, cut as a tag of this repository.
 - The repositories and the services' images are public now: the release check takes the platform host's E2E suite and
   the images with no token of its own — no GitHub App, no sign-in to GHCR — and running the platform here needs no
   sign-in either. The README tells how to build a service from source.
+- **The object storage writes no line per health probe:** its two modules a probe goes through log at Warning, the rest
+  of its lines as before, without colour codes - four lines every five seconds made nearly all of a server's journal.
+- **The infrastructure's health is asked every 5 seconds while a container starts and every 30 after** (one shared
+  setting, three failures in a row for unhealthy), not every 5 seconds all the time.
+- **The log viewer gets no swap beyond its memory limit,** as its vendor advises for Docker.
 
 ## [0.4.5] - 2026-12-08
 
