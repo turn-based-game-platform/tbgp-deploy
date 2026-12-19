@@ -69,6 +69,16 @@ jobs:
           docker compose exec -T storage /garage key deny --create-bucket 'default access key'
           docker compose exec -T storage /garage key info 'default access key' | grep -E 'Can create buckets:\s+false'
 
+      # The storage's health probe, run as Docker runs it, adds no line to the log: on a server its lines were nearly
+      # all of the journal. Three probes, then the line count is the one before them.
+      - name: The storage's health probe writes no line
+        run: |
+          before=$(docker compose logs --no-log-prefix storage | wc -l)
+          for probe in 1 2 3; do docker compose exec -T storage /garage status > /dev/null; done
+          after=$(docker compose logs --no-log-prefix storage | wc -l)
+          echo "the storage's log: $before lines before three probes, $after after"
+          test "$after" -eq "$before"
+
       # The edge's own behaviour, which no service shows: the client's address taken from the tunnel's connector alone,
       # the client's network its limits count, what every answer tells a browser.
       - name: Check the edge
