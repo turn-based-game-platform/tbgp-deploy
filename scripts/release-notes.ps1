@@ -119,8 +119,7 @@ docker compose up -d --wait
 ${fence}
 
 The player app answers at ``http://localhost``, sign-in at ``http://auth.localhost``, the admin app at
-``http://admin.localhost``. While the repositories are private, so are the images: ``docker login ghcr.io`` first, with a
-token that may read packages.
+``http://admin.localhost``. The images are public: they pull with no sign-in.
 "@
     if ($rest) {
         # A here-string drops its last line break: the blank line before the block is put back by hand.

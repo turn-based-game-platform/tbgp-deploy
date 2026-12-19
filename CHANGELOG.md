@@ -7,6 +7,11 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Fixed
+
+- A platform release's page says the images pull with no sign-in: its "Run it" still asked for `docker login` with a
+  token, as while the repositories were private.
+
 ## [0.4.6] - 2026-12-19
 
 **A security release: the platform on .NET 10.0.16, with lighter images and a quieter server.**
