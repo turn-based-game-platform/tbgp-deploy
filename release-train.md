@@ -75,7 +75,9 @@
    `scripts/release-notes.ps1`, not in the changelog), and it names no private repository, server, domain, brand or
    design document, nor an @-mention outside a code span. A fix goes into the script or the changelog, then the page is
    made again — `pwsh scripts/release-notes.ps1 -Tag <tag> -OutFile <file>` — and replaces the old one: `gh release edit
-   <tag> --notes-file <file>`.
+   <tag> --notes-file <file>`. An earlier release's page takes today's changelog (`-ChangelogRef origin/main`): a
+   section's wording may have been fixed since (an @-mention taken out), while the facts stay the tag's; the page made
+   again is compared with the published one first, and only what was meant to change may differ.
 
 ## Services in the train (deployable product components)
 
