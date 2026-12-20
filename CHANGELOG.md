@@ -12,6 +12,11 @@ service versions that ship together, cut as a tag of this repository.
 - A platform release's page says the images pull with no sign-in: its "Run it" still asked for `docker login` with a
   token, as while the repositories were private.
 
+### Security
+
+- **The workflows call every action by its commit**, not by a tag its author could move to other code, its version in
+  a comment; Dependabot proposes the next one by a pull request (`.github/dependabot.yml`).
+
 ## [0.4.6] - 2026-12-19
 
 **A security release: the platform on .NET 10.0.16, with lighter images and a quieter server.**
