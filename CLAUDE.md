@@ -32,6 +32,7 @@ scripts/tests/edge-check.ps1         # the edge's own behaviour on the running r
 scripts/release-notes.ps1            # a platform release's page, made of this repository's files at its tag
 .github/workflows/release-check.yml  # the release check: the platform on its images, the host's E2E suite through the edge
 .github/workflows/release.yml        # a new signed tag gets its release page on GitHub
+.github/dependabot.yml               # the actions the workflows call, pinned by commit, moved on by Dependabot
 release-train.md                     # the versions of each platform release, its history, how a release is cut
 .gitleaks.toml                       # the secret scanner: its own rules, the throwaway local credentials left out by path
 LICENSE                              # GNU AGPL v3, as every repository of the platform
@@ -179,6 +180,7 @@ state and logs; it always ends with `down --volumes`. The images and the host ar
 token of its own. The services' scenario matrix is not run here — it reads each process's document on the process's own port, which
 only the local stack publishes (here the edge's port for an operator routes the documents, and no process puts an
 exception's stack into its answer: `Diagnostics:StackTraces` off in every environment file); the local stack runs it.
+Every action a workflow here calls is pinned by its commit, its version in a comment, which Dependabot moves on.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
 running: the infrastructure's images at the AppHost's tags and with its environment, key and value (the credentials
