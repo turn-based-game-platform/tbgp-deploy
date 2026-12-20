@@ -7,6 +7,11 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Changed
+
+- **Changes come in by `develop`:** a feature branch's pull request goes to `develop`, then one from `develop` to
+  `main`, where a platform is cut; the release check runs on both.
+
 ### Fixed
 
 - A platform release's page says the images pull with no sign-in: its "Run it" still asked for `docker login` with a
