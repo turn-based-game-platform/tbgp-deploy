@@ -11,6 +11,8 @@ service versions that ship together, cut as a tag of this repository.
 
 - **Changes come in by `develop`:** a feature branch's pull request goes to `develop`, then one from `develop` to
   `main`, where a platform is cut; the release check runs on both.
+- **Every push to `main` runs the release check,** whatever it changed: a platform is cut on a commit of `main`, and
+  only one whose own run passed is signed.
 
 ### Fixed
 

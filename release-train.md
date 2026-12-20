@@ -59,7 +59,8 @@
    each service's newest release tag, whose message names its images by digest (the Identity Service's the email
    provider's stub too), and writes them, and pins the E2E suite that checks the release by the platform host's commit;
    review its diff — and set `x-platform-version` to the new version: both BFFs report it from there, and no BFF is
-   released for it. The release check must be green on that commit.
+   released for it. The release check must be green on that commit — and on `main`'s commit that carries it, whose
+   own run a push to `main` starts: the cut script asks GitHub and signs nothing otherwise.
 3. Update the tables above (the current release and a history row, with the E2E suite's commit) and this repository's
    `CHANGELOG.md` in one commit, brought to `main` through `develop` by pull requests — the cut is made on `main`.
 4. Tag `main`'s commit that carries it `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new

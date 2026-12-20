@@ -170,7 +170,8 @@ documents' port `http://localhost:5343`).
 
 ## The release check (CI)
 `.github/workflows/release-check.yml` runs on every pull request to `develop` or `main` (a change of the documents alone —
-`*.md`, `.github/assets/`, `LICENSE` — runs nothing) and by hand: on the runner it brings the platform up
+`*.md`, `.github/assets/`, `LICENSE` — runs nothing), on every push to `main` whatever it changed (a platform is cut on
+a commit of `main`, and the owner's cut script signs only one whose own run passed) and by hand: on the runner it brings the platform up
 as `compose.yaml` pins it (`up --wait`), runs Seq's setup twice, as a deploy runs it, checks out the platform host at
 `E2E_REVISION`, builds its E2E suite (a black
 box — no project reference, packages of nuget.org) with the SDK the host's `global.json` names — built and run from the
