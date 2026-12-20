@@ -3,7 +3,9 @@ name: Release Check
 # The platform as this commit pins it - every image by digest, in Production, through its edge - brought up on the
 # runner, and the platform host's E2E suite run against it at the host's commit pinned below. A change of the release
 # (an image, the compose file, its configuration, the suite's commit) reaches develop and then main by pull requests,
-# each checked here before it is merged; a change of the documents alone runs nothing. Any commit can be checked by hand.
+# each checked here before it is merged; a change of the documents alone runs nothing. Every push to main is checked
+# too, whatever it changed: a platform is cut on a commit of main, and the cut takes only one whose own run passed.
+# Any commit can be checked by hand.
 
 on:
   pull_request:
@@ -12,6 +14,8 @@ on:
       - '**.md'
       - '.github/assets/**'
       - 'LICENSE'
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # A newer push to the same pull request replaces the run of the older one.
