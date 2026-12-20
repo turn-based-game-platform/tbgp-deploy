@@ -2,12 +2,12 @@ name: Release Check
 
 # The platform as this commit pins it - every image by digest, in Production, through its edge - brought up on the
 # runner, and the platform host's E2E suite run against it at the host's commit pinned below. A change of the release
-# (an image, the compose file, its configuration, the suite's commit) reaches main by a pull request, checked here before
-# it is merged; a change of the documents alone runs nothing. Any commit can be checked by hand.
+# (an image, the compose file, its configuration, the suite's commit) reaches develop and then main by pull requests,
+# each checked here before it is merged; a change of the documents alone runs nothing. Any commit can be checked by hand.
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
     paths-ignore:
       - '**.md'
       - '.github/assets/**'

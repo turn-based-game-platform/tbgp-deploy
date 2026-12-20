@@ -43,8 +43,8 @@
   included (a new runtime or library changes the image). Until that merge such a change is logged under `Dependencies`
   in the service's `[Unreleased]`. The build stamps the git commit into `AssemblyInformationalVersion`
   (`<service-version>+<gitSha>`), so `/version` pins the exact commit.
-- **Libraries and the contracts package** carry their version only in the git tag (CI packs from it) and their
-  changelog — never in project files.
+- **Libraries and the contracts package** version as a service does — `<VersionPrefix>` and `CHANGELOG.md`; every
+  merge to their `main` releases them: their main pipeline publishes the packages and tags the merge `vX.Y.Z`.
 - **The platform version** is the bundle. The owner cuts it by hand when declaring a release, so between cuts the
   services may run ahead of the last platform version. It is independent of the `Platform.Shared.*` libraries' version
   on purpose: the libraries are a generic, product-agnostic platform reused across products. It belongs to the release,
@@ -61,10 +61,10 @@
    review its diff — and set `x-platform-version` to the new version: both BFFs report it from there, and no BFF is
    released for it. The release check must be green on that commit.
 3. Update the tables above (the current release and a history row, with the E2E suite's commit) and this repository's
-   `CHANGELOG.md` in one commit.
-4. Tag that commit `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new signed tag by itself;
-   its push publishes the release's page (`.github/workflows/release.yml`), whose head is the head of the changelog's
-   section — so that head says what is new in plain words.
+   `CHANGELOG.md` in one commit, brought to `main` through `develop` by pull requests — the cut is made on `main`.
+4. Tag `main`'s commit that carries it `platform-vX.Y.Z`, signed: the tag is the release, and a server deploys a new
+   signed tag by itself; its push publishes the release's page (`.github/workflows/release.yml`), whose head is the head
+   of the changelog's section — so that head says what is new in plain words.
    The same tag, signed by the same key, marks the release in every product repository: each service's and BFF's on
    its pinned release commit, the platform host's on the pinned E2E commit (not the libraries, not the contracts
    package). One run of the owner's cut script puts them all, the key never leaving the owner's machine: it reads where

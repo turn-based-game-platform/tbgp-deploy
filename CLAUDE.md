@@ -169,7 +169,7 @@ Then the E2E suite of the platform host through the edge (its `E2E_*` addresses:
 documents' port `http://localhost:5343`).
 
 ## The release check (CI)
-`.github/workflows/release-check.yml` runs on every pull request to `main` (a change of the documents alone —
+`.github/workflows/release-check.yml` runs on every pull request to `develop` or `main` (a change of the documents alone —
 `*.md`, `.github/assets/`, `LICENSE` — runs nothing) and by hand: on the runner it brings the platform up
 as `compose.yaml` pins it (`up --wait`), runs Seq's setup twice, as a deploy runs it, checks out the platform host at
 `E2E_REVISION`, builds its E2E suite (a black
@@ -190,8 +190,9 @@ the release's alone — none outside a section, and the shared .NET environment 
 here or removed is added or removed in the AppHost too.
 
 ## Commits
-- Works by `feature/mvp` and a pull request to `main` (a ruleset takes no other way in): the release check runs on the
-  pull request, and the owner merges it green — the check is not required, since a change of the documents alone runs
-  none and a required one that never runs would hold such a pull request. `type(scope):
+- Works by `feature/mvp` and a pull request to `develop`, then one from `develop` to `main` (a ruleset takes no other
+  way in; a platform's cut is made on `main`): the release check runs on each pull request, and the owner merges it
+  green — the check is not required, since a change of the documents alone runs none and a required one that never runs
+  would hold such a pull request. `type(scope):
   description`, single line, no body, no co-author. Scope = the area: `compose`, `config`, `secrets`, `scripts`, `workflows`, `readme`, `claude`, `changelog`,
   `release`, `license`, `deps`.
