@@ -16,8 +16,8 @@
 | notification-service | **0.10.1** | same |
 | user-bff | **0.9.1** | same |
 | admin-bff | **0.9.1** | same |
-| **Platform.Shared.\*** libraries | **1.39.2** | the git tag `v1.39.2` in `platform-libs` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
-| **TurnBasedGame.Contracts** | **1.4.0** | the git tag `v1.4.0` in `tbgp-contracts` (CI packs from the tag) + its `CHANGELOG.md`; consumers pin it in `Directory.Packages.props` |
+| **Platform.Shared.\*** libraries | **1.39.2** | `<VersionPrefix>` in `platform-libs` + its `CHANGELOG.md` + the git tag `v1.39.2` on the merge commit in `main` (the main pipeline packs and puts it); consumers pin it in `Directory.Packages.props` |
+| **TurnBasedGame.Contracts** | **1.4.0** | `<VersionPrefix>` in `tbgp-contracts` + its `CHANGELOG.md` + the git tag `v1.4.0` on the merge commit in `main` (the main pipeline packs and puts it); consumers pin it in `Directory.Packages.props` |
 
 ## Release history
 
@@ -44,7 +44,7 @@
   in the service's `[Unreleased]`. The build stamps the git commit into `AssemblyInformationalVersion`
   (`<service-version>+<gitSha>`), so `/version` pins the exact commit.
 - **Libraries and the contracts package** version as a service does — `<VersionPrefix>` and `CHANGELOG.md`; every
-  merge to their `main` releases them: their main pipeline publishes the packages and tags the merge `vX.Y.Z`.
+  merge to their `main` releases them: their main pipeline tags the merge `vX.Y.Z` and publishes the packages.
 - **The platform version** is the bundle. The owner cuts it by hand when declaring a release, so between cuts the
   services may run ahead of the last platform version. It is independent of the `Platform.Shared.*` libraries' version
   on purpose: the libraries are a generic, product-agnostic platform reused across products. It belongs to the release,
@@ -70,8 +70,9 @@
    its pinned release commit, the platform host's on the pinned E2E commit (not the libraries, not the contracts
    package). One run of the owner's cut script puts them all, the key never leaving the owner's machine: it reads where
    each tag goes from the release itself — the digests `compose.yaml` pins, which the service's own version tag must
-   name, and the E2E commit the release check pins — shows the plan first, and pushes this repository's tag last; a
-   second run changes nothing.
+   name, and the E2E commit the release check pins — and signs nothing unless every service's release is built on the
+   libraries and the contracts the current release above names (its `Directory.Packages.props` at its tag), shows the
+   plan first, and pushes this repository's tag last; a second run changes nothing.
 5. Read the published page as a public text: what it says is true today (the page's fixed parts live in
    `scripts/release-notes.ps1`, not in the changelog), and it names no private repository, server, domain, brand or
    design document, nor an @-mention outside a code span. A fix goes into the script or the changelog, then the page is
