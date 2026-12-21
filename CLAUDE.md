@@ -63,9 +63,12 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   `config/rabbitmq/10-memory.conf` tells RabbitMQ the same value, and `config/redis/redis.conf` keeps Redis's data under
   two thirds of it (`maxmemory`; past it the keys that expire soonest go — the services' cache —, never one without an
   expiry); the platform host's consistency checks hold both to their containers' limits.
-- **The .NET processes** share the `x-dotnet` anchor: `Production` and two processors (`x-dotnet-environment`), their
-  environment file as the secret `environment.json` (`/run/secrets/environment.json`), no capability, a read-only file
-  system with `/tmp` in memory, `internal` only, 30 seconds at a stop. A merge is shallow: a service that sets variables
+- **A container that needs no privilege of its own** — the .NET processes, the object storage, the edge, the tunnel's
+  connector, the email stub, Seq's setup — takes the `x-hardening` anchor: no capability, a read-only file system, no
+  new privileges; what it must write goes to a tmpfs of its own.
+- **The .NET processes** share the `x-dotnet` anchor (on `x-hardening`): `Production` and two processors
+  (`x-dotnet-environment`), their environment file as the secret `environment.json` (`/run/secrets/environment.json`),
+  `/tmp` in memory, `internal` only, 30 seconds at a stop. A merge is shallow: a service that sets variables
   of its own replaces the shared environment whole, so it merges `*dotnet-environment` in again (the platform host's
   tests fail otherwise). An environment file holds what a deployment's environment holds — addresses, connection
   strings, secrets, keys — and nothing of the behaviour, with two named exceptions, both the Identity Service's and both

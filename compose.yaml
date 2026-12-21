@@ -23,14 +23,20 @@ x-dotnet-environment: &dotnet-environment
   ASPNETCORE_ENVIRONMENT: Production
   DOTNET_PROCESSOR_COUNT: "2"
 
+# What every container that needs no privilege of its own shares - the .NET processes, the object storage, the edge,
+# the tunnel's connector, the email stub, Seq's setup: no capability, a read-only file system, no new privileges. A
+# container takes it with `<<:`, and what it must write goes to a tmpfs of its own.
+x-hardening: &hardening
+  cap_drop: [ALL]
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+
 x-dotnet: &dotnet
+  <<: *hardening
   environment: *dotnet-environment
   mem_limit: 256m
   tmpfs:
     - /tmp
-  cap_drop: [ALL]
-  read_only: true
-  security_opt: ["no-new-privileges:true"]
   networks: [internal]
   stop_grace_period: 30s
   restart: unless-stopped
@@ -157,9 +163,7 @@ services:
     healthcheck:
       test: ["CMD", "/garage", "status"]
       <<: *health-timing
-    cap_drop: [ALL]
-    read_only: true
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     mem_limit: 128m
     networks: [internal]
     restart: unless-stopped
@@ -210,9 +214,7 @@ services:
       seq: {condition: service_healthy}
     tmpfs:
       - /tmp
-    cap_drop: [ALL]
-    read_only: true
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     mem_limit: 128m
     networks: [internal]
 
@@ -247,9 +249,7 @@ services:
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
       <<: *health-timing
-    cap_drop: [ALL]
-    read_only: true
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     networks:
       internal:
         ipv4_address: 10.89.0.10
@@ -279,9 +279,7 @@ services:
       nginx: {condition: service_healthy}
     tmpfs:
       - /tmp
-    cap_drop: [ALL]
-    read_only: true
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     networks:
       edge:
         ipv4_address: 10.89.1.20
@@ -301,9 +299,7 @@ services:
       <<: *health-timing
     tmpfs:
       - /tmp
-    cap_drop: [ALL]
-    read_only: true
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     networks:
       internal:
         aliases: [resend.localhost]
