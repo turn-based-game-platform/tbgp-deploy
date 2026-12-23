@@ -184,6 +184,9 @@ state and logs; it always ends with `down --volumes`. The images and the host ar
 token of its own. The services' scenario matrix is not run here — it reads each process's document on the process's own port, which
 only the local stack publishes (here the edge's port for an operator routes the documents, and no process puts an
 exception's stack into its answer: `Diagnostics:StackTraces` off in every environment file); the local stack runs it.
+A job of its own beside it, `actionlint`, reads the workflows here (with shellcheck over their scripts, its image pinned
+by digest): the release's page is made only at a signed tag, so a mistake in its workflow would otherwise show at a cut.
+The cut script asks for the job `e2e` alone.
 Every action a workflow here calls is pinned by its commit, its version in a comment, which Dependabot moves on.
 
 The platform host's `ComposeSyncTests` hold this repository to the development stack (its AppHost), with no stack
