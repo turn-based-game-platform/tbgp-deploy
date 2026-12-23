@@ -32,6 +32,19 @@ env:
   E2E_REVISION: aed20d4d76e82dbf61d4072a85c33ceecf697632
 
 jobs:
+  # The workflows here, with shellcheck over their scripts: the release's page (release.yml) is made only at a signed tag,
+  # so a mistake in it would otherwise show at a cut. The image is pinned by digest.
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Workflows (actionlint, shellcheck)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

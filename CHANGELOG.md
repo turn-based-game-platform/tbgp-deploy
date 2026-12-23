@@ -13,6 +13,8 @@ service versions that ship together, cut as a tag of this repository.
   `main`, where a platform is cut; the release check runs on both.
 - **Every push to `main` runs the release check,** whatever it changed: a platform is cut on a commit of `main`, and
   only one whose own run passed is signed.
+- **The release check reads the workflows too** (actionlint, with shellcheck over their scripts): the release's page is
+  made only at a signed tag, so a mistake in its workflow showed at a cut.
 
 ### Fixed
 
