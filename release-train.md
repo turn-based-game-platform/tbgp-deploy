@@ -38,13 +38,15 @@
 
 - **Each service** versions on its **own** SemVer track in its own repository (pre-1.0: minor = features, patch =
   fixes) — `<VersionPrefix>` + `CHANGELOG.md` + a git tag `vX.Y.Z`. **Every merge to `main` releases the service:** its
-  main pipeline builds the image, pushes it to GHCR and puts the tag — naming the image digest — on the merge commit; a
-  version already tagged stops the run, so every merge to `main` carries a new version, a dependency-only change
-  included (a new runtime or library changes the image). Until that merge such a change is logged under `Dependencies`
-  in the service's `[Unreleased]`. The build stamps the git commit into `AssemblyInformationalVersion`
-  (`<service-version>+<gitSha>`), so `/version` pins the exact commit.
+  main pipeline builds the image, pushes it to GHCR with the attestation of its build and puts the tag — naming the
+  image digest — on the merge commit; a version tagged on another commit, one not above the last or one whose release
+  before never ran stops the run, and the pull request to `main` checks it first, so every merge to `main` carries a new
+  version, a dependency-only change included (a new runtime or library changes the image). Until that merge such a
+  change is logged under `Dependencies` in the service's `[Unreleased]`. The build stamps the git commit into
+  `AssemblyInformationalVersion` (`<service-version>+<gitSha>`), so `/version` pins the exact commit.
 - **Libraries and the contracts package** version as a service does — `<VersionPrefix>` and `CHANGELOG.md`; every
-  merge to their `main` releases them: their main pipeline tags the merge `vX.Y.Z` and publishes the packages.
+  merge to their `main` releases them: their main pipeline tags the merge `vX.Y.Z` and publishes the packages with the
+  attestation of their build.
 - **The platform version** is the bundle. The owner cuts it by hand when declaring a release, so between cuts the
   services may run ahead of the last platform version. It is independent of the `Platform.Shared.*` libraries' version
   on purpose: the libraries are a generic, product-agnostic platform reused across products. It belongs to the release,
