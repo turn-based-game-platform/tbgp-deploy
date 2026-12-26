@@ -165,7 +165,8 @@ E2E suite reads them), stays on the internal network alone, and the edge publish
 
 ## The edge
 
-nginx is the platform's one way in. It routes by host name — the player app to the user BFF, the identity provider's
+nginx is the platform's one way in. It routes by host name — the player app to the user BFF and, for every path the BFF
+does not own, to the player's web app (its page and files; what it tells the network of itself stays inside), the identity provider's
 host to the Identity Service, the admin app to the admin BFF — and only the paths a browser needs: the API, the
 avatars, the sign-in and the notification hub on the two apps; the account pages, the sign-in steps, the token and
 revocation endpoints and the discovery document on the identity host. Everything else is a 404, the processes' own

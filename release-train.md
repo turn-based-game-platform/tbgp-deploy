@@ -93,6 +93,7 @@
 | Notification | `tbgp-notification-service` | `notification-service` | SignalR hub + RabbitMQ consumers |
 | User BFF | `tbgp-user-bff` | `user-bff` | Public gateway for the user SPA |
 | Admin BFF | `tbgp-admin-bff` | `admin-bff` | Privileged gateway for the admin SPA |
+| The player's web app | `tbgp-frontend` | `user-web-app` | The page and files of the player app, its version the root `package.json`'s |
 
 **Not part of the train:** `tbgp-platform-host` (the local .NET Aspire stack + the cross-service E2E tests —
 development only, no product version; the release pins the commit whose E2E suite checks it) and `platform-libs`

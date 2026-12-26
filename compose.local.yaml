@@ -56,6 +56,13 @@ services:
       args: *local-revision
       secrets: [nuget_token]
 
+  user-web-app:
+    image: tbgp-local/user-web-app:dev
+    build:
+      context: ../tbgp-frontend
+      dockerfile: apps/user/Dockerfile
+      args: *local-revision
+
 secrets:
   nuget_token:
     environment: NUGET_TOKEN

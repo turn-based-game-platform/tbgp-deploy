@@ -7,6 +7,14 @@ service versions that ship together, cut as a tag of this repository.
 
 ## [Unreleased]
 
+### Added
+
+- **The player's web app ships with the platform:** its image beside the services', and the edge gives it every path of
+  the player app's host that is not the gateway's — but `/health`, `/ready` and `/version`, kept inside.
+- **The release check opens the web app in a real browser** through the edge, by the app's own tests of the very commit
+  its image was built from, and asks every image of the platform's own for its readiness and its version, as a server's
+  deploy does.
+
 ### Changed
 
 - **Changes come in by `develop`:** a feature branch's pull request goes to `develop`, then one from `develop` to

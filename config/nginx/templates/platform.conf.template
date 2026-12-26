@@ -1,7 +1,7 @@
 # The platform's three hosts. ${PLATFORM_HOST}, ${AUTH_HOST} and ${ADMIN_HOST} come from the environment when the
-# container starts: localhost names in this repository, a server's own in its overlay. Only the paths a browser (or,
-# through the identity host's alias, a service) needs are routed; any other path is a 404, the processes' own
-# /health, /ready, /version and API documents among them.
+# container starts: localhost names in this repository, a server's own in its overlay. Of the gateways and the services
+# only the paths a browser (or, through the identity host's alias, a service) needs are routed; any other path is a 404,
+# the processes' own /health, /ready, /version and API documents among them - on the player app's host the app answers it.
 
 # Port 80 inside the network as outside it: a service calls the identity host by the very address a browser uses.
 # (An unprivileged process may bind it: a container lets any user take a low port.)
@@ -18,12 +18,14 @@ server {
     return 404;
 }
 
-# The player app: the user BFF's API, avatars, sign-in and hub. The app's own files come with the frontend.
+# The player app: the user BFF's API, avatars, sign-in and hub; any other path is the app's own - its page, its files and
+# its 404s -, but what every process tells the network inside alone.
 server {
     listen 80;
     server_name ${PLATFORM_HOST};
     include /etc/nginx/tls/host*.conf;
     set $user_bff user-bff:8080;
+    set $user_web_app user-web-app:8080;
 
     location /api/ {
         limit_req zone=requests burst=200 nodelay;
@@ -46,8 +48,13 @@ server {
         proxy_pass http://$user_bff;
     }
 
-    location / {
+    location ~ ^/(health|ready|version)$ {
         return 404;
+    }
+
+    location / {
+        limit_req zone=requests burst=200 nodelay;
+        proxy_pass http://$user_web_app;
     }
 }
 

@@ -139,6 +139,11 @@ LICENSE                              # GNU AGPL v3, as every repository of the p
   carries `X-Robots-Tag`, `Strict-Transport-Security`, `frame-ancestors 'none'`, `nosniff` and `Referrer-Policy`.
   `scripts/tests/edge-check.ps1` holds what no service shows — the client's address and network the edge takes, the
   headers — on the running release; the release check runs it.
+- **The player's web app** (`user-web-app`, released by `tbgp-frontend`) gets every path of the player app's host that
+  names no route of the user BFF: its page, its files, its 404s. `/health`, `/ready` and `/version` it answers inside
+  alone — the edge refuses them by name —, since a server's deploy asks each image of the platform's own for the last two
+  and returns to the release before when one does not answer; the release check asks the same. Its page's own policy is
+  passed on beside the edge's.
 - **The way in on a server — a Cloudflare tunnel:** `cloudflared` (the profile `tunnel`, off here; its token the secret
   `tunnel-token`, empty here) dials Cloudflare, so the machine opens no port, and passes the requests to the edge over
   TLS. It holds the fixed address `10.89.1.20` on `edge`, the one address the edge believes a client's address from

@@ -393,6 +393,17 @@ services:
       identity: {condition: service_healthy}
       seq: {condition: service_started}
 
+  # The player app's web page and files behind an nginx of its own, reached through the edge alone. It has no environment
+  # and no secret and calls nothing; its image declares its health check, as every one of the platform's own.
+  user-web-app:
+    <<: *hardening
+    image: ghcr.io/turn-based-game-platform/tbgp-user-web-app
+    mem_limit: 64m
+    tmpfs:
+      - /tmp
+    networks: [internal]
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   redis-data:
