@@ -7,7 +7,7 @@
 .DESCRIPTION
     Made of this repository's own files only, as they are at the release's tag: the release's section of CHANGELOG.md
     (its text before the first subsection is the page's head, the subsections fold under "Everything in this release"),
-    the services' images in compose.yaml, the libraries' and the contracts' versions in release-train.md, the E2E suite's
+    the platform's own images in compose.yaml, the libraries' and the contracts' versions in release-train.md, the E2E suite's
     commit in the release check's workflow. Anything missing stops it, so a page never goes out with a hole in it.
     The release workflow runs it at a new tag; a page made later may take the changelog of a newer commit (-ChangelogRef),
     whose wording of a released section may read better - its facts stay those of the tag.
@@ -57,11 +57,15 @@ try {
     $rest = (@($section | Select-Object -Skip $firstSubsection) -join "`n").Trim()
     if (-not $head) { throw "the section for $version in CHANGELOG.md has no text before its first subsection" }
 
-    # The services, as compose.yaml pins them at the tag.
-    $services = [ordered]@{
+    # The components, as compose.yaml pins them at the tag, each released by the repository of its image's name - but the
+    # player's web app, by the web apps' one; it ships since 0.5.0.
+    $components = [ordered]@{
         'identity-service' = 'Identity Service'; 'chat-service' = 'Chat Service'; 'game-service' = 'Game Service'
         'notification-service' = 'Notification Service'; 'user-bff' = 'User BFF'; 'admin-bff' = 'Admin BFF'
     }
+    $webApp = 'user-web-app'
+    $hasWebApp = [version]$version -ge [version]'0.5.0'
+    if ($hasWebApp) { $components[$webApp] = "The player's web app" }
     $pinned = @{}
     $organization = $null
     foreach ($line in Get-FileAt $Tag 'compose.yaml') {
@@ -70,9 +74,10 @@ try {
             $pinned[$Matches[2]] = $Matches[3]
         }
     }
-    $rows = foreach ($key in $services.Keys) {
+    $rows = foreach ($key in $components.Keys) {
         if (-not $pinned.ContainsKey($key)) { throw "compose.yaml at $Tag pins no image of tbgp-$key" }
-        "| $($services[$key]) | [$($pinned[$key])](https://github.com/$organization/tbgp-$key/releases/tag/v$($pinned[$key])) |"
+        $releasedBy = if ($key -eq $webApp) { 'tbgp-frontend' } else { "tbgp-$key" }
+        "| $($components[$key]) | [$($pinned[$key])](https://github.com/$organization/$releasedBy/releases/tag/v$($pinned[$key])) |"
     }
 
     # The libraries and the contracts, as the release train names them for this release.
@@ -94,6 +99,7 @@ try {
     $check = (Get-FileAt $Tag '.github/workflows/release-check.yml') -join "`n"
     if ($check -notmatch 'E2E_REVISION:\s*([0-9a-f]{40})') { throw "the release check at $Tag pins no E2E revision" }
     $suite = $Matches[1]
+    $opened = if ($hasWebApp) { ', and the web app opened there in a real browser by its own tests' } else { '' }
 
     $fence = '```'
     $page = @"
@@ -107,7 +113,7 @@ $($rows -join "`n")
 
 Checked on every pull request of the release by the platform host's end-to-end suite at
 [``$($suite.Substring(0, 7))``](https://github.com/$organization/tbgp-platform-host/tree/$suite): the platform brought up
-on these very images and driven through its edge.
+on these very images and driven through its edge$opened.
 
 ### Run it
 
@@ -118,8 +124,8 @@ git checkout $Tag
 docker compose up -d --wait
 ${fence}
 
-The player app answers at ``http://localhost``, sign-in at ``http://auth.localhost``, the admin app at
-``http://admin.localhost``. The images are public: they pull with no sign-in.
+The player app answers at ``http://localhost``, sign-in at ``http://auth.localhost``, the admin app's gateway - its pages
+are still to come - at ``http://admin.localhost``. The images are public: they pull with no sign-in.
 "@
     if ($rest) {
         # A here-string drops its last line break: the blank line before the block is put back by hand.

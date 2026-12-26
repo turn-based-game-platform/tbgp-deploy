@@ -1,13 +1,13 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-  Pins what the release runs and what checks it: the services' images in compose.yaml, each by the digest its release
-  reported, and the commit of the platform host's E2E suite in the release check's workflow.
+  Pins what the release runs and what checks it: the services' and the web app's images in compose.yaml, each by the
+  digest its release reported, and the commit of the platform host's E2E suite in the release check's workflow.
 
 .DESCRIPTION
-  A service's main pipeline releases it under the annotated tag vX.Y.Z on the merge commit, and the tag's message names
+  A main pipeline releases its repository under the annotated tag vX.Y.Z on the merge commit, and the tag's message names
   every image it pushed, one line each: "image <name>@sha256:<digest>" (the Identity Service's names the email
-  provider's stub too). For each service this script reads that message from its newest release - or from the release
+  provider's stub too). For each repository this script reads that message from its newest release - or from the release
   -Release names - and writes each image it names into compose.yaml as <name>:<version>@<digest>: the digest as the
   release reported it, never looked up by tag in the registry, where a tag can be moved. Every image of the platform's
   own must be pinned by a release it reads now - one pinned before and named by none now would stay at its earlier
@@ -16,10 +16,10 @@
   main branch - or the one -E2ERevision names - written in full as E2E_REVISION of the release check's workflow.
   It changes only those lines; review the diff and commit it - it reaches main by a pull request, whose release check
   runs on it.
-  Needs gh, logged in with access to the services' and the platform host's repositories.
+  Needs gh, logged in with access to those repositories and the platform host's.
 
 .PARAMETER Release
-  The release to pin for a service instead of its newest, e.g. @{ 'tbgp-chat-service' = '0.4.0' }.
+  The release to pin for a repository instead of its newest, e.g. @{ 'tbgp-chat-service' = '0.4.0' }.
 
 .PARAMETER E2ERevision
   The platform host's commit (a hash, or a ref the host resolves) to pin instead of its main branch's newest.
@@ -48,13 +48,14 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $org = 'turn-based-game-platform'
-$services = @(
+$repositories = @(
     'tbgp-identity-service',
     'tbgp-chat-service',
     'tbgp-game-service',
     'tbgp-notification-service',
     'tbgp-user-bff',
-    'tbgp-admin-bff'
+    'tbgp-admin-bff',
+    'tbgp-frontend'
 )
 
 function Invoke-Gh {
@@ -88,7 +89,7 @@ function Get-ReleaseImages([string] $repo, [string] $wanted) {
     $message = Invoke-Gh api "repos/$org/$repo/git/tags/$($tag.Sha)" --jq '.message'
     $images = @($message | ForEach-Object {
             if ($_.Trim() -match '^image (\S+)@(sha256:[0-9a-f]{64})$') {
-                [pscustomobject]@{ Service = $repo; Version = "$($tag.Version)"; Name = $Matches[1]; Digest = $Matches[2] }
+                [pscustomobject]@{ Repository = $repo; Version = "$($tag.Version)"; Name = $Matches[1]; Digest = $Matches[2] }
             }
         })
     if ($images.Count -eq 0) { throw "v$($tag.Version) of $repo names no image by digest" }
@@ -96,14 +97,14 @@ function Get-ReleaseImages([string] $repo, [string] $wanted) {
 }
 
 foreach ($name in $Release.Keys) {
-    if ($services -notcontains $name) { throw "-Release names $name, which is not a service of the platform" }
+    if ($repositories -notcontains $name) { throw "-Release names $name, which releases no image of the platform" }
 }
 
 $composePath = (Resolve-Path $ComposeFile).Path
 $original = [IO.File]::ReadAllText($composePath)
 $text = $original
 
-$pins = @(foreach ($repo in $services) { Get-ReleaseImages $repo $Release[$repo] })
+$pins = @(foreach ($repo in $repositories) { Get-ReleaseImages $repo $Release[$repo] })
 foreach ($pin in $pins) {
     # The image's one line, whatever it names now: no tag, a tag, a tag and a digest.
     $pattern = '(?m)^([ \t]*image:[ \t]*)' + [regex]::Escape($pin.Name) + '(?::[^\s@]+)?(?:@sha256:[0-9a-f]{64})?[ \t]*$'
@@ -120,7 +121,7 @@ $unpinned = @([regex]::Matches($text, '(?m)^[ \t]*image:[ \t]*(ghcr\.io/' + [reg
     Where-Object { $named -notcontains $_ })
 if ($unpinned.Count -gt 0) { throw "no release names these images: $($unpinned -join ', ')" }
 
-$pins | Format-Table Service, Version, Name, Digest -AutoSize | Out-String | Write-Host
+$pins | Format-Table Repository, Version, Name, Digest -AutoSize | Out-String | Write-Host
 
 # The E2E suite: the full hash of the commit the host resolves, never a ref, which moves.
 $e2eCommit = "$(Invoke-Gh api "repos/$org/tbgp-platform-host/commits/$E2ERevision" --jq '.sha')".Trim()

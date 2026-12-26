@@ -15,7 +15,8 @@ $workflow = Join-Path $work 'release-check.yml'
 $registry = 'ghcr.io/turn-based-game-platform'
 $e2eCommit = '1' * 40
 
-# Each service's images, as its main pipeline names them in its release tag; the Identity Service's names the email stub too.
+# Each repository's images, as its main pipeline names them in its release tag: a service's its own, the Identity Service's
+# the email stub too, the web apps' the player's.
 $released = [ordered]@{
     'tbgp-identity-service'     = @('tbgp-identity-service', 'tbgp-resend-stub')
     'tbgp-chat-service'         = @('tbgp-chat-service')
@@ -23,6 +24,7 @@ $released = [ordered]@{
     'tbgp-notification-service' = @('tbgp-notification-service')
     'tbgp-user-bff'             = @('tbgp-user-bff')
     'tbgp-admin-bff'            = @('tbgp-admin-bff')
+    'tbgp-frontend'             = @('tbgp-user-web-app')
 }
 
 function Digest([string] $image) {
@@ -99,7 +101,7 @@ try {
     }
 
     Case
-    Check 'a release of no service of the platform is refused' { Refused 'not a service of the platform' @{ Release = @{ 'tbgp-other' = '1.0.0' } } }
+    Check 'a release of a repository with no image here is refused' { Refused 'no image of the platform' @{ Release = @{ 'tbgp-other' = '1.0.0' } } }
 }
 finally {
     Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
