@@ -1,7 +1,8 @@
 name: Release Check
 
 # The platform as this commit pins it - every image by digest, in Production, through its edge - brought up on the
-# runner, and the platform host's E2E suite run against it at the host's commit pinned below. A change of the release
+# runner, the platform host's E2E suite run against it at the host's commit pinned below, and the web app opened there in
+# a real browser by its own tests. A change of the release
 # (an image, the compose file, its configuration, the suite's commit) reaches develop and then main by pull requests,
 # each checked here before it is merged; a change of the documents alone runs nothing. Every push to main is checked
 # too, whatever it changed: a platform is cut on a commit of main, and the cut takes only one whose own run passed.
@@ -71,7 +72,8 @@ jobs:
         working-directory: host
         run: dotnet build tests/Platform.E2E.Tests --configuration Release
 
-      # The images are public: they are pulled with no sign-in, as anyone pulls them. Every .NET image declares its own health check, so --wait returns once each process is ready.
+      # The images are public: they are pulled with no sign-in, as anyone pulls them. Every image of the platform's own
+      # declares its health check, so --wait returns once each process is ready.
       - name: Start the platform
         run: docker compose up -d --wait --wait-timeout 300
 
@@ -96,8 +98,22 @@ jobs:
           echo "the storage's log: $before lines before three probes, $after after"
           test "$after" -eq "$before"
 
+      # What a server's deploy asks before it keeps a release: every image of the platform's own - but the email provider's
+      # stub, which no server runs - is ready and names the very version it is pinned at.
+      - name: Every image of the platform's own names its version
+        run: |
+          docker compose config --format json |
+            jq --raw-output '.services | del(.["resend-stub"]) | to_entries[] | select(.value.image | startswith("ghcr.io/"))
+              | "\(.key) \(.value.image | capture(":(?<version>[0-9.]+)@").version)"' |
+            while read -r service version; do
+              echo "$service $version"
+              docker compose exec -T nginx wget -q -O /dev/null "http://$service:8080/ready" < /dev/null
+              said=$(docker compose exec -T nginx wget -q -O - "http://$service:8080/version" < /dev/null | jq --raw-output .version)
+              test "$said" = "$version"
+            done
+
       # The edge's own behaviour, which no service shows: the client's address taken from the tunnel's connector alone,
-      # the client's network its limits count, what every answer tells a browser.
+      # the client's network its limits count, what every answer tells a browser, what it keeps inside.
       - name: Check the edge
         shell: pwsh
         run: ./scripts/tests/edge-check.ps1
@@ -112,6 +128,41 @@ jobs:
           E2E_SEQ: http://localhost:5342
           E2E_API_DOCUMENTS: http://localhost:5343
         run: dotnet test tests/Platform.E2E.Tests --no-build --configuration Release --logger "console;verbosity=normal"
+
+      # The web app as a person opens it: its own browser tests, through the edge. They come from the very commit its image
+      # was built from, which the image names - pinned with it, by its digest.
+      - name: The web app's commit
+        id: web-app
+        run: |
+          image=$(docker compose config --format json | jq --raw-output '.services["user-web-app"].image')
+          revision=$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          [[ $revision =~ ^[0-9a-f]{40}$ ]]   # an empty one would check out the default branch
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the web app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: turn-based-game-platform/tbgp-frontend
+          ref: ${{ steps.web-app.outputs.revision }}
+          persist-credentials: false
+          path: web-app
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web-app/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web-app/.node-version
+
+      - name: Open the web app in a browser, through the edge
+        working-directory: web-app
+        env:
+          SITE_URL: http://localhost
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @tbgp/user exec playwright install --with-deps chromium
+          pnpm e2e --project="chromium *"
 
       - name: Show the containers and their logs
         if: failure()
